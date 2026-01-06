@@ -1,4 +1,4 @@
-# KMPilot Wiki Navigation
+# KMPilot Wiki
 
 ## Main
 - [[Home|Home]]
