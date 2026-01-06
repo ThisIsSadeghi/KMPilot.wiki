@@ -1,31 +1,31 @@
-## Agents
+# Agents
 
 Specialized agents invoked by skills or manually.
 
-### Feature Development Agents
+## Feature Development Agents
 
-#### data-layer-agent
+### `data-layer-agent`
 
 Implements the data layer for KMP features.
 
-**Invoked by:** creating-kmp-feature skill (Phase 3)
+**Invoked by:** `creating-kmp-feature` skill (Phase 3)
 
 **Generates:**
-- Domain models with @Serializable
+- Domain models with `@Serializable`
 - Ktor Resources (type-safe API routes)
 - RemoteDataSource (interface + implementation)
 - Repository (interface + implementation)
-- Either error handling
+- Either<T> error handling
 
-**Validates:**
-- Build passes: ./gradlew :feature:productcatalog:assembleAndroidMain
-- Ktlint formatting applied
+See: [[data-layer-agent]]
 
-#### ui-layer-agent
+---
+
+### `ui-layer-agent`
 
 Implements the UI layer for KMP features.
 
-**Invoked by:** creating-kmp-feature skill (Phase 3)
+**Invoked by:** `creating-kmp-feature` skill (Phase 3)
 
 **Generates:**
 - UiModel (presentation models)
@@ -34,95 +34,88 @@ Implements the UI layer for KMP features.
 - Navigation with type-safe routes
 - setState { } for state updates
 
-**Validates:**
-- Build passes
-- All 4 UI states handled
-- X-components used (no Material3)
-- setState { } used (no direct assignment)
+See: [[ui-layer-agent]]
 
-#### integration-agent
+---
+
+### `integration-agent`
 
 Completes the 4 integration points and generates living specification.
 
-**Invoked by:** creating-kmp-feature skill (Phase 3, after data + ui)
+**Invoked by:** `creating-kmp-feature` skill (Phase 3, after data + ui)
 
 **Completes 4 Integration Points:**
-1. settings.gradle.kts - Include module
-2. composeApp/build.gradle.kts - Add dependency
-3. initKoin.kt - Register DI module
-4. BaseAppNavHost.kt - Wire navigation
+1. **settings.gradle.kts** - Include module
+2. **composeApp/build.gradle.kts** - Add dependency
+3. **initKoin.kt** - Register DI module
+4. **BaseAppNavHost.kt** - Wire navigation
 
-**Generates Living Specification:**
-- .claude/docs/productcatalog/spec/productcatalog.md
+See: [[integration-agent]]
 
-**Validates:**
-- Full build passes: ./gradlew assembleDebug
-- All integration points complete
-- Spec generated successfully
+---
 
-### Testing Agents
+## Testing Agents
 
-#### test-orchestrator
+### `test-orchestrator`
 
 Coordinates test generation across all layers.
 
-**Manual Invocation:** > Use test-orchestrator agent to generate complete test suite for the login feature
+**Manual Invocation:**
+```bash
+> Use test-orchestrator agent to generate complete test suite for the login feature
+```
 
 **What it does:**
-- Analyzes feature implementation
-- Extracts models, DataSource, Repository, ViewModel, Screens
-- Spawns 6 specialized test agents in parallel
-- Ensures test consistency
+1. Analyzes feature implementation
+2. Extracts models, DataSource, Repository, ViewModel, Screens
+3. Spawns 6 specialized test agents in parallel
+4. Ensures test consistency
 
-**Spawns:** test-fixtures, test-datasource, test-repository, test-viewmodel, test-ui, test-integration
+**Spawns:**
+- `test-fixtures` - Generate model fixtures
+- `test-datasource` - Generate DataSource tests
+- `test-repository` - Generate Repository tests
+- `test-viewmodel` - Generate ViewModel tests
+- `test-ui` - Generate UI tests
+- `test-integration` - Generate E2E tests
 
-#### test-fixtures
+See: [[test-orchestrator]]
 
-Generates test fixtures for domain models.
+---
 
-#### test-datasource
+## Code Quality Agents
 
-Generates DataSource tests using MockEngine.
-
-#### test-repository
-
-Generates Repository tests using Mokkery.
-
-#### test-viewmodel
-
-Generates ViewModel tests using Turbine for Flow testing.
-
-#### test-ui
-
-Generates Compose UI tests.
-
-#### test-integration
-
-Generates E2E integration tests (MockEngine → ViewModel).
-
-### Code Quality Agents
-
-#### code-reviewer
+### `code-reviewer`
 
 Reviews feature implementations against architecture rules.
 
-**Manual Invocation:** > Use code-reviewer agent to review the login feature
+**Manual Invocation:**
+```bash
+> Use code-reviewer agent to review the login feature
+```
 
 **What it validates:**
-- 10 Critical Rules:
-  - Interface + Impl pairs for DataSource/Repository
-  - Either for all fallible operations
-  - setState { } for state updates (never direct assignment)
-  - 4-state UI: Uninitialized/Loading/Success/Failed
-  - X-components only (no Material3)
-  - ImmutableList for collections
-  - Callback parameters for navigation
-  - Lowercase packages (no hyphens/underscores)
-  - @Serializable on all models
-  - Type-safe navigation routes
 
-- 4 Integration Points:
-  - settings.gradle.kts includes module
-  - composeApp/build.gradle.kts has dependency
-  - initKoin.kt registers DI module
-  - BaseAppNavHost.kt wires navigation
+**10 Critical Rules:**
+1. Interface + Impl pairs for DataSource/Repository
+2. Either<T> for all fallible operations
+3. setState { } for state updates (never direct assignment)
+4. 4-state UI: Uninitialized/Loading/Success/Failed
+5. X-components only (no Material3)
+6. ImmutableList for collections
+7. Callback parameters for navigation
+8. Lowercase packages (no hyphens/underscores)
+9. @Serializable on all models
+10. Type-safe navigation routes
+
+**4 Integration Points:**
+1. settings.gradle.kts includes module
+2. composeApp/build.gradle.kts has dependency
+3. initKoin.kt registers DI module
+4. BaseAppNavHost.kt wires navigation
+
+See: [[code-reviewer]]
+
+---
+
+Back to Home | [[Skills]]
