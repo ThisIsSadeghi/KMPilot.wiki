@@ -10,7 +10,6 @@ Comprehensive reference for AI-powered development tools in KMPilot.
 - [Commands](#commands)
 - [Workflows](#workflows)
 - [Project Requirements](#project-requirements)
-- [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -33,4 +32,3 @@ KMPilot uses Claude Code with specialized skills, agents, and commands to automa
 - Explore [[Agents]] for detailed implementation agents
 - Check [[Workflows]] for complete feature creation workflow
 - See [[Project-Requirements]] for setup guidelines
-- Use [[Troubleshooting]] if issues arise
