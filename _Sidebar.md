@@ -36,4 +36,3 @@
 
 ## Guidelines
 - [[Project-Requirements|Project Requirements]]
-- [[Troubleshooting|Troubleshooting]]
