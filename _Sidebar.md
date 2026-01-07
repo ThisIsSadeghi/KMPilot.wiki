@@ -2,6 +2,7 @@
 
 ## Main
 - [[Home|Home]]
+- [[Getting Started|Getting Started]]
 
 ## Reference
 - [[Skills|Skills]]
