@@ -2,6 +2,8 @@
 
 Skills activate automatically based on context—no manual invocation needed.
 
+**New to skills?** See [[Getting Started]] for an introduction to how skills work.
+
 ## Available Skills
 
 ### `creating-kmp-feature`
