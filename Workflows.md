@@ -2,6 +2,8 @@
 
 Complete feature development workflows using KMPilot skills and agents.
 
+**New to workflows?** See [[Getting Started]] for an introduction to how features are created and modified.
+
 ## Available Workflows
 
 ### [[Complete Feature Creation|Complete Feature Creation]]
