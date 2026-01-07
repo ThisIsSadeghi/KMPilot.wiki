@@ -4,6 +4,26 @@
 
 ---
 
+## Table of Contents
+
+- [What You'll Learn](#what-youll-learn)
+- [Understanding "Features" in KMPilot](#understanding-features-in-kmpilot)
+- [Claude Code: AI-Powered Development](#claude-code-ai-powered-development-in-your-terminal)
+- [Three Tools You Need to Know](#three-tools-you-need-to-know)
+  - [Skills → Specialized Workflows](#1-skills--specialized-workflows)
+  - [Agents → Specialized AI Workers](#2-agents-sub-agents--specialized-ai-workers)
+  - [Commands → Direct Operations](#3-commands--direct-operations)
+- [See It In Action](#see-it-in-action)
+- [Your First 5 Minutes](#your-first-5-minutes)
+- [Write Requests That Work](#write-requests-that-work)
+- [The Formula](#the-formula)
+- [What You'll See](#what-youll-see)
+- [When Things Break](#when-things-break)
+- [Why This Works](#why-this-works)
+- [What's Next?](#whats-next)
+
+---
+
 ## What You'll Learn
 
 In 10 minutes, you'll understand how to:
