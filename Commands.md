@@ -2,6 +2,8 @@
 
 Slash commands for manual operations.
 
+**New to commands?** See [[Getting Started]] for an overview of how commands fit into the development workflow.
+
 ## Available Commands
 
 ### [[generate-spec|Generate Spec]]
