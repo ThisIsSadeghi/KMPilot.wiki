@@ -6,11 +6,11 @@ Comprehensive reference for AI-powered development tools in KMPilot.
 
 - [Overview](#overview)
 - [Getting Started](#getting-started)
-- [Skills](#skills)
-- [Agents](#agents)
-- [Commands](#commands)
-- [Workflows](#workflows)
-- [Project Requirements](#project-requirements)
+- [[Skills]]
+- [[Agents]]
+- [[Commands]]
+- [[Workflows]]
+- [[Project Requirements]]
 
 ---
 
