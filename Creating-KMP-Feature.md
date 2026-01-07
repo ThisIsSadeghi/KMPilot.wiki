@@ -2,6 +2,8 @@
 
 **Auto-activates when:** User mentions "create feature", "new module", "add feature"
 
+**New to features?** See [[Getting Started]] to understand what "features" are in KMPilot.
+
 ## Complete Feature Generation Workflow
 
 ```
@@ -73,6 +75,63 @@ Generates: Models, Ktor Resources, DataSource, Repository, UiModels, ViewModels,
 > Create login feature with email/password and OAuth support
 ```
 Generates: LoginRequest/Response models, AuthRepository, LoginViewModel, LoginScreen, token storage
+
+### Complete Feature with API Details
+
+```bash
+> Create a book library feature with the following:
+>
+> Screens:
+> - Book list screen with search and filters
+> - Book detail screen with description and reviews
+>
+> API Endpoints:
+>
+> 1. GET /api/books?search={query}&genre={genre}
+>    Response: {
+>      "books": [
+>        {
+>          "id": "book-123",
+>          "title": "Clean Code",
+>          "author": "Robert Martin",
+>          "genre": "Programming",
+>          "coverUrl": "https://example.com/cover.jpg",
+>          "rating": 4.5,
+>          "publishYear": 2008
+>        }
+>      ],
+>      "total": 42
+>    }
+>
+> 2. GET /api/books/{id}
+>    Response: {
+>      "id": "book-123",
+>      "title": "Clean Code",
+>      "author": "Robert Martin",
+>      "genre": "Programming",
+>      "description": "A handbook of agile software craftsmanship...",
+>      "coverUrl": "https://example.com/cover.jpg",
+>      "rating": 4.5,
+>      "reviewCount": 1250,
+>      "publishYear": 2008,
+>      "isbn": "978-0132350884"
+>    }
+>
+> 3. POST /api/books/{id}/favorite
+>    Request: { "isFavorite": true }
+>    Response: { "success": true }
+```
+
+Generates:
+- **Models**: `Book`, `BookDetail`, `BooksResponse`, `FavoriteRequest`, `FavoriteResponse`
+- **Ktor Resources**: `BookResource`, `BookResource.Id`, `BookResource.Favorite`
+- **DataSource**: Interface + Impl with all three endpoints
+- **Repository**: Interface + Impl with domain logic
+- **UiModels**: `BookUiModel`, `BookDetailUiModel` with formatted data
+- **ViewModels**: `BookListViewModel`, `BookDetailViewModel` with search/filter state
+- **Screens**: `BookListScreen` with search bar, filters, and grid/list toggle; `BookDetailScreen` with scrollable content
+- **Navigation**: Type-safe routes for list and detail screens
+- **Tests**: Complete test coverage for all layers
 
 ## What Gets Generated
 
