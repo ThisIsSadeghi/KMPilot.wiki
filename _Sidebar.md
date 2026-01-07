@@ -3,6 +3,12 @@
 ## Main
 - [[Home|Home]]
 - [[Getting Started|Getting Started]]
+  - [[Getting Started#understanding-features-in-kmpilot|Understanding Features]]
+  - [[Getting Started#claude-code-ai-powered-development-in-your-terminal|Claude Code]]
+  - [[Getting Started#three-tools-you-need-to-know|Skills, Agents & Commands]]
+  - [[Getting Started#see-it-in-action|See It In Action]]
+  - [[Getting Started#your-first-5-minutes|Your First 5 Minutes]]
+  - [[Getting Started#write-requests-that-work|Write Requests]]
 
 ## Reference
 - [[Skills|Skills]]
