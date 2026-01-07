@@ -2,6 +2,8 @@
 
 Specialized agents invoked by skills or manually.
 
+**New to agents?** See [[Getting Started]] for an introduction to how agents work.
+
 ## Feature Development Agents
 
 ### `data-layer-agent`
