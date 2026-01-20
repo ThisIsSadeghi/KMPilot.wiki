@@ -6,13 +6,13 @@ Slash commands for manual operations.
 
 ## Available Commands
 
-### [[generate-spec|Generate Spec]]
+### [[audit-spec|Audit Spec]]
 
-Generates living documentation from an existing feature implementation.
+Audits, generates, or compares specifications for existing KMP features.
 
-Usage: `/generate-spec login`
+Usage: `/audit-spec login`
 
-[Read more →](generate-spec)
+[Read more →](audit-spec)
 
 ---
 
