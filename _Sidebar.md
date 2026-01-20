@@ -28,7 +28,7 @@
     - [[code-reviewer|Code Reviewer]]
 
 - [[Commands|Commands]]
-  - [[generate-spec|Generate Spec]]
+  - [[audit-spec|Audit Spec]]
   - [[coverage|Coverage]]
 
 - [[Workflows|Workflows]]
