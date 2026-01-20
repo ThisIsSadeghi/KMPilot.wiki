@@ -10,7 +10,7 @@ Phase 0: Context Discovery (AUTO)
 
 Phase 1: Load Specification
 ├── Check for .claude/docs/{feature}/spec/*.md
-├── If missing: Generate spec using /generate-spec
+├── If missing: Generate spec using /audit-spec
 └── Load spec into context
 
 Phase 2: Understand Current Implementation
@@ -25,19 +25,31 @@ Phase 3: Plan Changes
 ├── Plan implementation approach
 └── Identify files to modify
 
-Phase 4: Implement Changes
+Phase 4: Draft Spec Changes
+├── Identify affected spec sections
+├── Draft modifications using diff format
+├── Prepare changelog entry
+└── Document rationale for changes
+
+Phase 5: Review Gate (MANDATORY)
+├── Present proposed spec changes to user
+├── User must explicitly approve before implementation
+├── Prevents scope creep and maintains spec authority
+└── Enables rollback if implementation fails
+
+Phase 6: Implement Changes
 ├── Apply changes following established patterns
 ├── Maintain consistency with existing code
 └── Follow 10 critical rules
 
-Phase 5: Validate
+Phase 7: Validate
 ├── Run incremental build
 ├── Run ktlintFormat
 └── Fix any errors
 
-Phase 6: Update Specification
-├── Regenerate spec from implementation
-├── Add changelog entry at top
+Phase 8: Update Specification
+├── Apply approved spec changes with changelog entry
+├── Preserve WHY sections (Goals, Rationale, Decisions)
 └── Preserve previous changelog entries
 ```
 
