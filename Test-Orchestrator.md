@@ -10,9 +10,11 @@ Coordinates test generation across all layers.
 ## What it does
 
 1. Analyzes feature implementation
-2. Extracts models, DataSource, Repository, ViewModel, Screens
-3. Spawns 6 specialized test agents in parallel
-4. Ensures test consistency
+2. Loads spec.md (if exists) to extract test scenarios
+3. Extracts models, DataSource, Repository, ViewModel, Screens
+4. Spawns 6 specialized test agents in parallel
+5. Passes spec scenarios to ViewModel/UI agents for targeted tests
+6. Reports spec coverage in final summary
 
 ## Spawns
 
