@@ -9,7 +9,7 @@ Phase 0: Context Discovery (AUTO)
 └── Detect project structure
 
 Phase 1: Load Specification
-├── Check for .claude/docs/{feature}/spec/*.md
+├── Check for .claude/docs/{feature}/spec.md
 ├── If missing: Generate spec using /audit-spec
 └── Load spec into context
 
