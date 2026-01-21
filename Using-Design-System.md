@@ -76,8 +76,13 @@ AI generates using XCard, XText, XButton (not Material3 components)
 ## Theme Usage
 
 ```kotlin
-// ✅ Correct
-XTheme {
+// ✅ Correct (in feature modules)
+XScaffold {
+    // Feature content - NO theme wrapper needed
+}
+
+// ❌ Wrong (in feature modules)
+XTheme {  // XTheme is app-level only!
     XScaffold { }
 }
 
@@ -86,6 +91,14 @@ MaterialTheme {
     Scaffold { }
 }
 ```
+
+**Note:** `XTheme` is applied at the App level (`composeApp`). Feature modules should NOT wrap their screens in `XTheme`.
+
+## Spec Cross-Reference
+
+When spec exists at `.claude/docs/{feature}/spec.md`:
+- Validates 4-state pattern matches spec's State Management section
+- Ensures UI flows match spec's Navigation section
 
 ---
 
