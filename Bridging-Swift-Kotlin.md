@@ -72,6 +72,13 @@ class BiometricAuthenticatorSwiftBridge: BiometricAuthenticator {
 > Add iOS push notification handling to the messaging feature
 ```
 
+## Spec Integration
+
+When adding bridges to existing features:
+- Checks for `.claude/docs/{feature}/spec.md`
+- If spec exists: drafts spec updates for bridge interfaces
+- Updates spec's Integration Points section after implementation
+
 ---
 
 Back to [[Skills]]
