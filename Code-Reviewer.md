@@ -9,6 +9,13 @@ Reviews feature implementations against architecture rules.
 
 ## What It Validates
 
+### Spec Compliance (if spec.md exists)
+- Data models match spec definitions
+- Interfaces match spec contracts
+- State management matches spec structure
+- Navigation matches spec routes/callbacks
+- Reports drift between spec and implementation
+
 ### 10 Critical Rules
 1. Interface + Impl pairs for DataSource/Repository
 2. Either<T> for all fallible operations
