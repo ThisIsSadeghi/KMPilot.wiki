@@ -66,7 +66,9 @@ fun BaseAppNavHost(navController: NavHostController) {
 
 ## Generates Living Specification
 
-`.claude/docs/productcatalog/spec/productcatalog.md`
+`.claude/docs/{featurename}/spec.md`
+
+Preserves WHY sections (Goals, Non-Goals, Rationale, Decisions) from PRD before cleanup.
 
 ## Validates
 
