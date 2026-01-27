@@ -28,6 +28,9 @@
     - [[code-reviewer|Code Reviewer]]
 
 - [[Commands|Commands]]
+  - [[feature-test|Feature Test]]
+  - [[feature-review|Feature Review]]
+  - [[features-health|Features Health]]
   - [[audit-spec|Audit Spec]]
   - [[coverage|Coverage]]
 
