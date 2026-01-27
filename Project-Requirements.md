@@ -160,27 +160,29 @@ fun LoginScreen() {
 ### Type-Safe Navigation
 
 ```kotlin
-// ✅ Correct
+// ✅ Correct - Routes contain only data, callbacks are passed in composable
 @Serializable
-data class ProductDetailRoute(
-    val productId: String,
-    val onBackClick: () -> Unit
-)
+data class ProductDetailRoute(val productId: String)
 
 composable<ProductDetailRoute> { backStackEntry ->
     val route = backStackEntry.toRoute<ProductDetailRoute>()
     ProductDetailScreen(
         productId = route.productId,
-        onBackClick = route.onBackClick
+        onBackClick = { navController.popBackStack() }  // Callback passed here
     )
 }
 
-// ❌ Wrong
+// ❌ Wrong - Callbacks in route (not serializable)
+@Serializable
+data class ProductDetailRoute(
+    val productId: String,
+    val onBackClick: () -> Unit  // Not allowed!
+)
+
+// ❌ Wrong - Non-serializable sealed classes
 sealed class Route {
     data class ProductDetail(val id: String) : Route()
 }
-
-navController.navigate(Route.ProductDetail(id))
 ```
 
 ### Dependency Injection with Koin
