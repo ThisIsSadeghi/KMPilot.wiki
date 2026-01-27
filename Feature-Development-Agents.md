@@ -64,7 +64,7 @@ Completes integration of the feature into the application.
 4. BaseAppNavHost.kt - Wire navigation
 
 **Also generates:**
-- Living specification at `.claude/docs/{feature}/spec/{feature}.md`
+- Living specification at `.claude/docs/{feature}/spec.md`
 - Full build validation
 
 ---
