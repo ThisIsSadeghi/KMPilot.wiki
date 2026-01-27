@@ -237,11 +237,12 @@ fun ProductListScreen(
     }
 }
 
-// Navigation
+// Navigation (routes contain only data, callbacks passed in composable)
 @Serializable
-data class ProductListRoute(
-    val onProductClick: (String) -> Unit
-)
+data object ProductListRoute
+
+@Serializable
+data class ProductDetailRoute(val productId: String)
 ```
 
 ### Integration
