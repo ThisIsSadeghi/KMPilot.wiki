@@ -12,9 +12,10 @@ Code Quality Agents ensure implementations follow architectural guidelines and b
 
 Reviews feature implementations against Clean Architecture rules.
 
-**Manual Invocation:**
+**Invocation:** Use the `/feature-review` command:
+
 ```bash
-> Use code-reviewer agent to review the login feature
+/feature-review login
 ```
 
 ## Validation Checklist
