@@ -208,23 +208,26 @@ Commands give you direct control over specific operations when you need precise 
 
 **Commands in KMPilot:**
 
-We provide utility commands for project maintenance. Here's one example:
+We provide utility commands for testing, review, and project maintenance:
 
-**`/coverage` Command**
+| Command | What It Does |
+|---------|--------------|
+| `/feature-test login` | Generate comprehensive tests for a feature |
+| `/feature-review login` | Review feature against architecture rules |
+| `/features-health` | Show health status for all features |
+| `/audit-spec login` | Audit or regenerate a feature's spec |
+| `/coverage` | Generate test coverage reports |
+
+**Example:**
 
 ```
-> /coverage
+> /feature-test login
 ```
 
 Executes immediately:
-1. Runs Kover test suite with coverage tracking
-2. Generates HTML coverage reports
-3. Opens reports in your browser
-
-**Use cases:**
-- Check test coverage after development
-- Identify untested code paths
-- Generate coverage metrics for CI/CD
+1. Analyzes feature implementation
+2. Generates full test suite (DataSource, Repository, ViewModel, UI, Integration)
+3. Runs tests and reports coverage
 
 No workflows, no approvals—just direct action when you need it.
 
