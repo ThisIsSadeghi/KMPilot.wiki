@@ -14,10 +14,12 @@ Testing Agents work together to provide full coverage across all layers:
 - **test-ui** - Generate Compose UI tests
 - **test-integration** - Generate E2E integration tests
 
-## Manual Invocation
+## Invocation
+
+Use the `/feature-test` command:
 
 ```bash
-> Use test-orchestrator agent to generate complete test suite for the login feature
+/feature-test login
 ```
 
 ## Test Pyramid
