@@ -15,7 +15,7 @@ Phase 0: Context Discovery
 ✓ Detected project structure
 
 Phase 1: Load Specification
-✓ Loaded: .claude/docs/productcatalog/spec/productcatalog.md
+✓ Loaded: .claude/docs/productcatalog/spec.md
 
 Phase 2: Plan Changes
 ✓ Affected layers: data, ui
