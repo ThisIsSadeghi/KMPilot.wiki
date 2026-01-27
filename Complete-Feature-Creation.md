@@ -31,7 +31,7 @@ Phase 3: Implementation (Parallel)
 
 Phase 4: Cleanup
 ✓ Removed prd.txt, tasks.md, task-*.md
-✓ Kept spec: .claude/docs/productcatalog/spec/productcatalog.md
+✓ Kept spec: .claude/docs/productcatalog/spec.md
 
 ✅ Feature Complete!
    Navigate: navController.navigate(ProductListRoute)
@@ -59,7 +59,7 @@ Phase 4: Cleanup
 - Updated: composeApp/build.gradle.kts
 - Updated: initKoin.kt
 - Updated: BaseAppNavHost.kt
-- Spec: .claude/docs/productcatalog/spec/productcatalog.md
+- Spec: .claude/docs/productcatalog/spec.md
 
 ---
 
