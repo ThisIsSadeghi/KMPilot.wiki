@@ -24,10 +24,10 @@ Spec-first workflow for modifying an existing feature while maintaining consiste
 
 ## Test Generation
 
-### Manual Invocation
+Use the `/feature-test` command:
 
 ```bash
-> Use test-orchestrator agent to generate complete test suite for the login feature
+/feature-test login
 ```
 
 ### Generated Test Files
@@ -57,10 +57,10 @@ feature/login/src/androidTest/kotlin/
 
 ## Code Review
 
-### Manual Invocation
+Use the `/feature-review` command:
 
 ```bash
-> Use code-reviewer agent to review the login feature
+/feature-review login
 ```
 
 ### Review Output
