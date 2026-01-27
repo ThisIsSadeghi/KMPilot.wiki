@@ -1,57 +1,68 @@
 # Modifying KMP Feature Skill
 
-**Auto-activates when:** User mentions "change feature", "modify feature", "update feature", "add to feature"
+**Auto-activates when:** User mentions "change feature", "modify feature", "update feature", "add to feature", "fix feature", "refactor feature"
 
 ## Spec-First Modification Workflow
 
 ```
-Phase 0: Context Discovery (AUTO)
-└── Detect project structure
-
-Phase 1: Load Specification
-├── Check for .claude/docs/{feature}/spec.md
-├── If missing: Generate spec using /audit-spec
-└── Load spec into context
-
-Phase 2: Understand Current Implementation
-├── Parse spec for architecture patterns
-├── Identify data models, API contracts
-├── Understand state management
-└── Map navigation structure
-
-Phase 3: Plan Changes
-├── Determine affected layers (data/ui/integration)
-├── Load relevant architecture references
-├── Plan implementation approach
-└── Identify files to modify
-
-Phase 4: Draft Spec Changes
-├── Identify affected spec sections
-├── Draft modifications using diff format
-├── Prepare changelog entry
-└── Document rationale for changes
-
-Phase 5: Review Gate (MANDATORY)
-├── Present proposed spec changes to user
-├── User must explicitly approve before implementation
-├── Prevents scope creep and maintains spec authority
-└── Enables rollback if implementation fails
-
-Phase 6: Implement Changes
-├── Apply changes following established patterns
-├── Maintain consistency with existing code
-└── Follow 10 critical rules
-
-Phase 7: Validate
-├── Run incremental build
-├── Run ktlintFormat
-└── Fix any errors
-
-Phase 8: Update Specification
-├── Apply approved spec changes with changelog entry
-├── Preserve WHY sections (Goals, Rationale, Decisions)
-└── Preserve previous changelog entries
+User Request: "modify {feature} to..."
+    ↓
+[0] Parse → Extract feature name, validate exists
+    ↓
+[1] Spec Check → Load .claude/docs/{name}/spec.md (or generate via /audit-spec)
+    ↓
+[2] Understand → Read spec (architecture, state, navigation)
+    ↓
+[3] Plan → Determine affected layers (data/ui/integration)
+    ↓
+[4] Draft Spec Changes → Propose updates to spec sections
+    ↓
+[5] Review Gate → USER APPROVES spec changes before coding (MANDATORY)
+    ↓
+[6] Implement → Apply changes following patterns
+    ↓
+[7] Validate → Build + Format
+    ↓
+[8] Update Spec → Apply approved changes + changelog
+    ↓
+✅ Done
 ```
+
+## Review Gate (Step 5) - MANDATORY
+
+**This step is required and cannot be skipped.**
+
+The skill presents proposed spec changes in diff format:
+
+```markdown
+## Spec Change Review: {featurename}
+
+**Requested modification:** "{user's original request}"
+
+### Proposed Spec Updates
+
+| Section | Change Type | Description |
+|---------|-------------|-------------|
+| 3.1 Requirements | Addition | Added FR-X.Y for {capability} |
+| 6.2 State | Modification | Added {NewState} to UiState |
+| 7.1 Test Scenarios | Addition | Added scenario for {behavior} |
+
+### Proposed Changelog Entry
+- {YYYY-MM-DD} - {Brief description of change}
+
+**Please review the proposed spec changes above.**
+
+- [ ] **Approve** - Proceed with implementation
+- [ ] **Modify** - Request changes (please specify)
+- [ ] **Reject** - Do not proceed
+```
+
+### Why This Gate Matters
+
+- **Prevents scope creep** - User sees exactly what will change
+- **Maintains spec authority** - Spec updated intentionally, not as afterthought
+- **Enables rollback** - If implementation fails, spec wasn't yet changed
+- **Documents decisions** - User explicitly approved the contract change
 
 ## Examples
 
