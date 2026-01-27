@@ -1,8 +1,24 @@
 # Agents
 
-Specialized agents invoked by skills or manually.
+Specialized sub-agents invoked by skills or commands to handle focused tasks.
 
 **New to agents?** See [[Getting Started]] for an introduction to how agents work.
+
+## Quick Reference
+
+| Agent | Purpose | Invoked By |
+|-------|---------|------------|
+| `data-layer-agent` | Data layer (models, DataSource, Repository) | `creating-kmp-feature` |
+| `ui-layer-agent` | UI layer (UiModel, ViewModel, Screens) | `creating-kmp-feature` |
+| `integration-agent` | 4 integration points + spec generation | `creating-kmp-feature` |
+| `test-orchestrator` | Coordinates test generation | `/feature-test` |
+| `test-fixtures` | Generates domain + UI fixtures | `test-orchestrator` |
+| `test-datasource` | MockEngine DataSource tests | `test-orchestrator` |
+| `test-repository` | Mokkery Repository tests | `test-orchestrator` |
+| `test-viewmodel` | Turbine ViewModel tests | `test-orchestrator` |
+| `test-ui` | Compose UI tests (ScreenRoot) | `test-orchestrator` |
+| `test-integration` | E2E integration tests | `test-orchestrator` |
+| `code-reviewer` | Architecture compliance review | `/feature-review` |
 
 ## Feature Development Agents
 
@@ -62,16 +78,13 @@ See: [[integration-agent]]
 
 Coordinates test generation across all layers.
 
-**Manual Invocation:**
-```bash
-> Use test-orchestrator agent to generate complete test suite for the login feature
-```
+**Invoked via:** `/feature-test {featurename}` command
 
 **What it does:**
 1. Analyzes feature implementation
 2. Extracts models, DataSource, Repository, ViewModel, Screens
 3. Spawns 6 specialized test agents in parallel
-4. Ensures test consistency
+4. Runs tests and generates coverage report
 
 **Spawns:**
 - `test-fixtures` - Generate model fixtures
@@ -81,7 +94,7 @@ Coordinates test generation across all layers.
 - `test-ui` - Generate UI tests
 - `test-integration` - Generate E2E tests
 
-See: [[test-orchestrator]]
+See: [[test-orchestrator]] | [[feature-test|/feature-test command]]
 
 ---
 
@@ -91,10 +104,7 @@ See: [[test-orchestrator]]
 
 Reviews feature implementations against architecture rules.
 
-**Manual Invocation:**
-```bash
-> Use code-reviewer agent to review the login feature
-```
+**Invoked via:** `/feature-review {featurename}` command
 
 **What it validates:**
 
@@ -116,7 +126,7 @@ Reviews feature implementations against architecture rules.
 3. initKoin.kt registers DI module
 4. BaseAppNavHost.kt wires navigation
 
-See: [[code-reviewer]]
+See: [[code-reviewer]] | [[feature-review|/feature-review command]]
 
 ---
 
