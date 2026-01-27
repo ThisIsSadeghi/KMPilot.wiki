@@ -1,10 +1,11 @@
 # Code Reviewer Agent
 
-Reviews feature implementations against architecture rules.
+Reviews feature implementations against architecture rules and spec compliance.
 
-**Manual Invocation:**
+**Invoked via:** `/feature-review {featurename}` command
+
 ```bash
-> Use code-reviewer agent to review the login feature
+/feature-review login
 ```
 
 ## What It Validates
@@ -17,22 +18,33 @@ Reviews feature implementations against architecture rules.
 - Reports drift between spec and implementation
 
 ### 10 Critical Rules
-1. Interface + Impl pairs for DataSource/Repository
-2. Either<T> for all fallible operations
-3. setState { } for state updates (never direct assignment)
-4. 4-state UI: Uninitialized/Loading/Success/Failed
-5. X-components only (no Material3)
-6. ImmutableList for collections
-7. Callback parameters for navigation
-8. Lowercase packages (no hyphens/underscores)
-9. @Serializable on all models
-10. Type-safe navigation routes
+
+| # | Rule | Check |
+|---|------|-------|
+| 1 | Interface + Impl | DataSource and Repository have interface + implementation pairs |
+| 2 | Either<T> | All fallible operations return `Either<T>` |
+| 3 | setState | Uses `setState { }` for state updates (never direct assignment) |
+| 4 | 4 UI States | Handles Uninitialized/Loading/Success/Failed states |
+| 5 | X-Components | Uses X-components from `:core:designsystem` (NOT Material3) |
+| 6 | ImmutableList | Collections use `.toImmutableList()` |
+| 7 | Lowercase packages | Package names lowercase, no hyphens or underscores |
+| 8 | @Serializable | All data models have `@Serializable` annotation |
+| 9 | Type-Safe Routes | Navigation routes are `@Serializable` data classes |
+| 10 | Callback params | Screens take callback parameters, not navController |
 
 ### 4 Integration Points
-1. settings.gradle.kts includes module
-2. composeApp/build.gradle.kts has dependency
-3. initKoin.kt registers DI module
-4. BaseAppNavHost.kt wires navigation
+
+| # | Point | File |
+|---|-------|------|
+| 1 | Module include | settings.gradle.kts |
+| 2 | Dependency | composeApp/build.gradle.kts |
+| 3 | DI init | initKoin.kt |
+| 4 | Navigation | BaseAppNavHost.kt |
+
+## Output Files
+
+- `.claude/docs/{feature}/review.md` - Detailed findings
+- `.claude/docs/{feature}/fixes.md` - Specific code fixes
 
 ## Example Output
 
@@ -43,27 +55,25 @@ Reviewing feature: login
   ✓ LoginRemoteDataSource: Interface + Impl found
   ✓ LoginRepository: Interface + Impl found
   ✓ Either<T> used for all suspend functions
-  ✓ Models have @Serializable
 
 ✓ UI Layer
   ✓ LoginUiState: All 4 states present
   ✓ LoginViewModel: Uses setState { }
   ✓ LoginScreen: Uses X-components
-  ✓ Navigation: Type-safe routes with callbacks
 
 ✓ Integration
   ✓ settings.gradle.kts: Module included
-  ✓ composeApp/build.gradle.kts: Dependency added
   ✓ initKoin.kt: DI module registered
   ✓ BaseAppNavHost.kt: Navigation wired
 
 ⚠ Issues Found:
   ⚠ LoginScreen.kt:45 - Using Material3 Button instead of XButton
-  ⚠ LoginViewModel.kt:32 - Direct state assignment instead of setState { }
 
-✗ Review Failed: 2 issues found
+Status: PASS WITH WARNINGS
 ```
 
 ---
+
+See also: [[feature-review|/feature-review command]]
 
 Back to [[Agents]]
