@@ -118,17 +118,12 @@ fun ProductListScreen(
 }
 
 // feature/productcatalog/presentation/navigation/ProductCatalogNavigation.kt
+// Routes contain only data - callbacks are passed in composable<Route> { }
 @Serializable
-data class ProductListRoute(
-    val onProductClick: (String) -> Unit,
-    val onBackClick: () -> Unit
-)
+data object ProductListRoute
 
 @Serializable
-data class ProductDetailRoute(
-    val productId: String,
-    val onBackClick: () -> Unit
-)
+data class ProductDetailRoute(val productId: String)
 ```
 
 ## Validates
