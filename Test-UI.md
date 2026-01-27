@@ -1,56 +1,118 @@
 # Test UI Agent
 
-Generates Compose UI tests.
+Generates Compose UI tests using `runComposeUiTest`.
+
+**Spawned by:** `test-orchestrator` during `/feature-test` command
+
+## Key Concept: ScreenRoot Pattern
+
+**Tests ALWAYS target `{Feature}ScreenRoot`**, not `{Feature}Screen`.
+
+ScreenRoot is ViewModel-independent and takes UiState + callbacks directly, making it testable without mocking.
+
+```kotlin
+// Screen - ViewModel wrapper (NOT TESTED DIRECTLY)
+@Composable
+fun LoginScreen(viewModel: LoginViewModel = koinViewModel(), ...)
+
+// ScreenRoot - ViewModel-independent (THIS IS TESTED)
+@Composable
+fun LoginScreenRoot(uiState: LoginUiModel, onLogin: () -> Unit, onRetry: () -> Unit, ...)
+```
+
+## What It Tests
+
+- State rendering (all 4 states: Uninitialized, Loading, Success, Failed)
+- User interactions (button clicks, text input)
+- Callback invocations (onRetry, onBackClick, onItemClick)
+- Accessibility (content descriptions)
+- Error message display using actual ErrorConst messages
 
 ## Example Output
 
 ```kotlin
-// feature/login/src/androidTest/kotlin/presentation/ui/LoginScreenTest.kt
-@RunWith(AndroidJUnit4::class)
+@OptIn(ExperimentalTestApi::class)
 class LoginScreenTest {
-    @get:Rule
-    val composeTestRule = createComposeRule()
 
     @Test
-    fun loginScreen_initialState_showsForm() {
-        composeTestRule.setContent {
-            XTheme {
-                LoginScreen(
-                    onLoginSuccess = {},
+    fun `shows loading indicator when state is Loading`() = runComposeUiTest {
+        setContent {
+            MaterialTheme {
+                LoginScreenRoot(
+                    uiState = LoginUiFixtures.createLoadingState(),
+                    onLogin = {},
+                    onRetry = {},
                     onBackClick = {}
                 )
             }
         }
 
-        composeTestRule.onNodeWithText("Email").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Password").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Login").assertIsDisplayed()
+        onNodeWithContentDescription("Loading").assertExists()
     }
 
     @Test
-    fun loginScreen_enterCredentials_enablesButton() {
-        composeTestRule.setContent {
-            XTheme {
-                LoginScreen(
-                    onLoginSuccess = {},
+    fun `shows network error message and retry button`() = runComposeUiTest {
+        setContent {
+            LoginScreenRoot(
+                uiState = LoginUiFixtures.createNetworkErrorState(),
+                onLogin = {},
+                onRetry = {},
+                onBackClick = {}
+            )
+        }
+
+        // ErrorConst.NoNetwork message
+        onNodeWithText("Error, Check your connection and try again.", substring = true).assertIsDisplayed()
+        onNodeWithText("Retry").assertIsDisplayed()
+    }
+
+    @Test
+    fun `retry button invokes onRetry callback`() = runComposeUiTest {
+        var retryCalled = false
+
+        setContent {
+            LoginScreenRoot(
+                uiState = LoginUiFixtures.createNetworkErrorState(),
+                onLogin = {},
+                onRetry = { retryCalled = true },
+                onBackClick = {}
+            )
+        }
+
+        onNodeWithText("Retry").performClick()
+        assertTrue(retryCalled)
+    }
+
+    @Test
+    fun `shows content when state is Success`() = runComposeUiTest {
+        setContent {
+            MaterialTheme {
+                LoginScreenRoot(
+                    uiState = LoginUiFixtures.createSuccessState(),
+                    onLogin = {},
+                    onRetry = {},
                     onBackClick = {}
                 )
             }
         }
 
-        composeTestRule.onNodeWithText("Email").performTextInput("test@example.com")
-        composeTestRule.onNodeWithText("Password").performTextInput("password123")
-
-        composeTestRule.onNodeWithText("Login").assertIsEnabled()
-    }
-
-    @Test
-    fun loginScreen_loadingState_showsIndicator() {
-        // Test loading state
+        onNodeWithText("Welcome").assertIsDisplayed()
     }
 }
 ```
 
+## UiFixtures Usage
+
+All UI tests use `{Feature}UiFixtures` for consistent state creation:
+
+```kotlin
+// Create specific states for testing
+LoginUiFixtures.createLoadingState()
+LoginUiFixtures.createSuccessState()
+LoginUiFixtures.createNetworkErrorState()  // Uses ErrorConst message
+LoginUiFixtures.createUnauthorizedErrorState()
+```
+
 ---
 
-Back to [[Agents]]
+Back to [[Testing Agents]] | [[Agents]]
