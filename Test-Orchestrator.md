@@ -95,6 +95,6 @@ Run: ./gradlew :feature:login:desktopTest
 
 ---
 
-See also: [[feature-test|/feature-test command]] | [[Testing Agents]]
+See also: [[/feature-test command|feature-test]] | [[Testing Agents]]
 
 Back to [[Agents]]
