@@ -74,6 +74,6 @@ Status: PASS WITH WARNINGS
 
 ---
 
-See also: [[feature-review|/feature-review command]]
+See also: [[/feature-review command|feature-review]]
 
 Back to [[Agents]]
