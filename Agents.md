@@ -94,7 +94,7 @@ Coordinates test generation across all layers.
 - `test-ui` - Generate UI tests
 - `test-integration` - Generate E2E tests
 
-See: [[test-orchestrator]] | [[feature-test|/feature-test command]]
+See: [[test-orchestrator]] | [[/feature-test command|feature-test]]
 
 ---
 
@@ -126,7 +126,7 @@ Reviews feature implementations against architecture rules.
 3. initKoin.kt registers DI module
 4. BaseAppNavHost.kt wires navigation
 
-See: [[code-reviewer]] | [[feature-review|/feature-review command]]
+See: [[code-reviewer]] | [[/feature-review command|feature-review]]
 
 ---
 
