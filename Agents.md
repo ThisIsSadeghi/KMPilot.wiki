@@ -11,13 +11,12 @@ Specialized sub-agents invoked by skills or commands to handle focused tasks.
 | `data-layer-agent` | Data layer (models, DataSource, Repository) | `creating-kmp-feature` |
 | `ui-layer-agent` | UI layer (UiModel, ViewModel, Screens) | `creating-kmp-feature` |
 | `integration-agent` | 4 integration points + spec generation | `creating-kmp-feature` |
-| `test-orchestrator` | Coordinates test generation | `/feature-test` |
-| `test-fixtures` | Generates domain + UI fixtures | `test-orchestrator` |
-| `test-datasource` | MockEngine DataSource tests | `test-orchestrator` |
-| `test-repository` | Mokkery Repository tests | `test-orchestrator` |
-| `test-viewmodel` | Turbine ViewModel tests | `test-orchestrator` |
-| `test-ui` | Compose UI tests (ScreenRoot) | `test-orchestrator` |
-| `test-integration` | E2E integration tests | `test-orchestrator` |
+| `test-fixtures` | Generates domain + UI fixtures | `/feature-test` |
+| `test-datasource` | MockEngine DataSource tests | `/feature-test` |
+| `test-repository` | Mokkery Repository tests | `/feature-test` |
+| `test-viewmodel` | Turbine ViewModel tests | `/feature-test` |
+| `test-ui` | Compose UI tests (ScreenRoot) | `/feature-test` |
+| `test-integration` | E2E integration tests | `/feature-test` |
 | `code-reviewer` | Architecture compliance review | `/feature-review` |
 
 ## Feature Development Agents
@@ -74,27 +73,9 @@ See: [[integration-agent]]
 
 ## Testing Agents
 
-### `test-orchestrator`
+Testing agents are spawned by the [[feature-test|/feature-test]] command to generate comprehensive test coverage.
 
-Coordinates test generation across all layers.
-
-**Invoked via:** `/feature-test {featurename}` command
-
-**What it does:**
-1. Analyzes feature implementation
-2. Extracts models, DataSource, Repository, ViewModel, Screens
-3. Spawns 6 specialized test agents in parallel
-4. Runs tests and generates coverage report
-
-**Spawns:**
-- `test-fixtures` - Generate model fixtures
-- `test-datasource` - Generate DataSource tests
-- `test-repository` - Generate Repository tests
-- `test-viewmodel` - Generate ViewModel tests
-- `test-ui` - Generate UI tests
-- `test-integration` - Generate E2E tests
-
-See: [[test-orchestrator]] | [[/feature-test command|feature-test]]
+See: [[Testing Agents]] | [[feature-test|/feature-test command]]
 
 ---
 

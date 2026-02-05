@@ -17,7 +17,6 @@
     - [[ui-layer-agent|UI Layer Agent]]
     - [[integration-agent|Integration Agent]]
   - [[Testing Agents|Testing Agents]]
-    - [[test-orchestrator|Test Orchestrator]]
     - [[test-fixtures|Test Fixtures]]
     - [[test-datasource|Test DataSource]]
     - [[test-repository|Test Repository]]

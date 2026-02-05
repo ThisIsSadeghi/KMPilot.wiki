@@ -1,22 +1,32 @@
 # Code Quality Agents
 
-Specialized agents for validating and reviewing code quality.
+Specialized agents and commands for validating and reviewing code quality.
 
 ## Overview
 
-Code Quality Agents ensure implementations follow architectural guidelines and best practices.
+Code Quality tools ensure implementations follow architectural guidelines and best practices.
 
-### Agent
+## Agent
 
-#### [[code-reviewer]]
+### [[code-reviewer]]
 
 Reviews feature implementations against Clean Architecture rules.
 
-**Invocation:** Use the `/feature-review` command:
+**Invocation:** `/feature-review {featurename}`
 
 ```bash
 /feature-review login
 ```
+
+## Related Commands
+
+These commands perform code quality tasks but don't spawn separate agents:
+
+| Command | Purpose |
+|---------|---------|
+| [[audit-spec]] | Audit or generate feature specifications |
+| [[coverage]] | Generate test coverage reports |
+| [[features-health]] | Show health status for all features |
 
 ## Validation Checklist
 

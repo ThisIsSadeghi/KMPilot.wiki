@@ -1,8 +1,15 @@
 # Skills
 
-Skills activate automatically based on context—no manual invocation needed.
+Skills auto-activate based on context or can be manually invoked via slash command.
 
 **New to skills?** See [[Getting Started]] for an introduction to how skills work.
+
+## Invocation
+
+| Method | Example |
+|--------|---------|
+| **Auto-activate** | Say "create a login feature" → skill activates |
+| **Manual invoke** | Type `/creating-kmp-feature` directly |
 
 ## Available Skills
 

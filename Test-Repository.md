@@ -2,7 +2,7 @@
 
 Generates Repository tests using Mokkery for mocking.
 
-**Spawned by:** `test-orchestrator` during `/feature-test` command
+**Spawned by:** [[feature-test|/feature-test]] command
 
 ## What It Tests
 

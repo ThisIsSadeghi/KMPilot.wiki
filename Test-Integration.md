@@ -2,7 +2,7 @@
 
 Generates E2E integration tests (MockEngine → ViewModel).
 
-**Spawned by:** `test-orchestrator` during `/feature-test` command
+**Spawned by:** [[feature-test|/feature-test]] command
 
 ## Key Principle
 

@@ -4,9 +4,8 @@ Specialized agents for generating comprehensive test suites.
 
 ## Overview
 
-Testing Agents work together to provide full coverage across all layers:
+Testing Agents are spawned by the [[feature-test|/feature-test]] command to provide full coverage across all layers:
 
-- **test-orchestrator** - Coordinates test generation across all layers
 - **test-fixtures** - Generate model fixtures with sensible defaults
 - **test-datasource** - Generate DataSource tests with MockEngine
 - **test-repository** - Generate Repository tests with Mokkery
@@ -21,6 +20,8 @@ Use the `/feature-test` command:
 ```bash
 /feature-test login
 ```
+
+See [[feature-test]] for full orchestration details.
 
 ## Test Pyramid
 
@@ -40,14 +41,6 @@ Use the `/feature-test` command:
 ```
 
 ## Agents
-
-### [[test-orchestrator]]
-
-Master coordinator that:
-1. Analyzes feature implementation
-2. Extracts models, DataSource, Repository, ViewModel, Screens
-3. Spawns 6 specialized test agents in parallel
-4. Ensures test consistency
 
 ### [[test-fixtures]]
 

@@ -2,7 +2,7 @@
 
 Generates comprehensive test fixtures for domain models AND UI test fixtures.
 
-**Spawned by:** `test-orchestrator` during `/feature-test` command
+**Spawned by:** [[feature-test|/feature-test]] command
 
 ## What It Generates
 
