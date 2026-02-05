@@ -2,7 +2,7 @@
 
 Generates Compose UI tests using `runComposeUiTest`.
 
-**Spawned by:** [[Feature-Test|/feature-test]] command
+**Spawned by:** [[Feature-Test]] command
 
 ## Key Concept: ScreenRoot Pattern
 

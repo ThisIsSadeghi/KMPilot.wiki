@@ -2,7 +2,7 @@
 
 Generates DataSource tests using Ktor MockEngine.
 
-**Spawned by:** [[Feature-Test|/feature-test]] command
+**Spawned by:** [[Feature-Test]] command
 
 ## What It Tests
 

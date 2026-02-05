@@ -2,7 +2,7 @@
 
 Generates ViewModel tests using Turbine for StateFlow testing.
 
-**Spawned by:** [[Feature-Test|/feature-test]] command
+**Spawned by:** [[Feature-Test]] command
 
 ## What It Tests
 

@@ -4,7 +4,7 @@ Specialized agents for generating comprehensive test suites.
 
 ## Overview
 
-Testing Agents are spawned by the [[Feature-Test|/feature-test]] command to provide full coverage across all layers:
+Testing Agents are spawned by the [[Feature-Test]] command to provide full coverage across all layers:
 
 - **test-fixtures** - Generate model fixtures with sensible defaults
 - **test-datasource** - Generate DataSource tests with MockEngine

@@ -2,7 +2,7 @@
 
 Generates comprehensive test fixtures for domain models AND UI test fixtures.
 
-**Spawned by:** [[Feature-Test|/feature-test]] command
+**Spawned by:** [[Feature-Test]] command
 
 ## What It Generates
 

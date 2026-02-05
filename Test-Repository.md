@@ -2,7 +2,7 @@
 
 Generates Repository tests using Mokkery for mocking.
 
-**Spawned by:** [[Feature-Test|/feature-test]] command
+**Spawned by:** [[Feature-Test]] command
 
 ## What It Tests
 

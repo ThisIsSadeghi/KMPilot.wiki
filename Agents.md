@@ -73,9 +73,9 @@ See: [[Integration-Agent]]
 
 ## Testing Agents
 
-Testing agents are spawned by the [[Feature-Test|/feature-test]] command to generate comprehensive test coverage.
+Testing agents are spawned by the [[Feature-Test]] command to generate comprehensive test coverage.
 
-See: [[Testing-Agents]] | [[Feature-Test|/feature-test command]]
+See: [[Testing-Agents]] | [[Feature-Test]]
 
 ---
 
@@ -107,7 +107,7 @@ Reviews feature implementations against architecture rules.
 3. initKoin.kt registers DI module
 4. BaseAppNavHost.kt wires navigation
 
-See: [[Code-Reviewer]] | [[Feature-Review|/feature-review command]]
+See: [[Code-Reviewer]] | [[Feature-Review]]
 
 ---
 

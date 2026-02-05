@@ -2,7 +2,7 @@
 
 Generates E2E integration tests (MockEngine → ViewModel).
 
-**Spawned by:** [[Feature-Test|/feature-test]] command
+**Spawned by:** [[Feature-Test]] command
 
 ## Key Principle
 
