@@ -2,7 +2,7 @@
 
 Generates ViewModel tests using Turbine for StateFlow testing.
 
-**Spawned by:** [[feature-test|/feature-test]] command
+**Spawned by:** [[Feature-Test|/feature-test]] command
 
 ## What It Tests
 
@@ -108,4 +108,4 @@ advanceUntilIdle() // Immediately after!
 
 ---
 
-Back to [[Testing Agents]] | [[Agents]]
+Back to [[Testing-Agents]] | [[Agents]]

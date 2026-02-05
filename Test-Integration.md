@@ -2,7 +2,7 @@
 
 Generates E2E integration tests (MockEngine → ViewModel).
 
-**Spawned by:** [[feature-test|/feature-test]] command
+**Spawned by:** [[Feature-Test|/feature-test]] command
 
 ## Key Principle
 
@@ -157,4 +157,4 @@ Same as ViewModel tests - `advanceUntilIdle()` must be called immediately after 
 
 ---
 
-Back to [[Testing Agents]] | [[Agents]]
+Back to [[Testing-Agents]] | [[Agents]]

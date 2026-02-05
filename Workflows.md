@@ -2,11 +2,11 @@
 
 Complete feature development workflows using KMPilot skills and agents.
 
-**New to workflows?** See [[Getting Started]] for an introduction to how features are created and modified.
+**New to workflows?** See [[Getting-Started]] for an introduction to how features are created and modified.
 
 ## Available Workflows
 
-### [[Complete Feature Creation|Complete Feature Creation]]
+### [[Complete-Feature-Creation|Complete Feature Creation]]
 
 Complete workflow for creating a new feature from scratch with all layers.
 
@@ -14,7 +14,7 @@ Complete workflow for creating a new feature from scratch with all layers.
 
 ---
 
-### [[Feature Modification|Feature Modification]]
+### [[Feature-Modification|Feature Modification]]
 
 Spec-first workflow for modifying an existing feature while maintaining consistency.
 

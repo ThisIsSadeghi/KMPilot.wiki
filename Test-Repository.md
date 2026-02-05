@@ -2,7 +2,7 @@
 
 Generates Repository tests using Mokkery for mocking.
 
-**Spawned by:** [[feature-test|/feature-test]] command
+**Spawned by:** [[Feature-Test|/feature-test]] command
 
 ## What It Tests
 
@@ -85,4 +85,4 @@ class LoginRepositoryImplTest {
 
 ---
 
-Back to [[Testing Agents]] | [[Agents]]
+Back to [[Testing-Agents]] | [[Agents]]

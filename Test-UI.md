@@ -2,7 +2,7 @@
 
 Generates Compose UI tests using `runComposeUiTest`.
 
-**Spawned by:** [[feature-test|/feature-test]] command
+**Spawned by:** [[Feature-Test|/feature-test]] command
 
 ## Key Concept: ScreenRoot Pattern
 
@@ -115,4 +115,4 @@ LoginUiFixtures.createUnauthorizedErrorState()
 
 ---
 
-Back to [[Testing Agents]] | [[Agents]]
+Back to [[Testing-Agents]] | [[Agents]]

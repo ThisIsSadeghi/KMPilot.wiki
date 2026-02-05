@@ -439,7 +439,7 @@ Permanent documentation that updates with your code. Always current.
 - [[Commands]] → Discover utility commands
 
 ### Understand the Patterns
-- [[Project Requirements]] → Architecture rules Claude follows
+- [[Project-Requirements]] → Architecture rules Claude follows
 - [[Workflows]] → Complete examples
 
 ### Start Building

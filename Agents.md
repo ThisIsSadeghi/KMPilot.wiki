@@ -2,7 +2,7 @@
 
 Specialized sub-agents invoked by skills or commands to handle focused tasks.
 
-**New to agents?** See [[Getting Started]] for an introduction to how agents work.
+**New to agents?** See [[Getting-Started]] for an introduction to how agents work.
 
 ## Quick Reference
 
@@ -34,7 +34,7 @@ Implements the data layer for KMP features.
 - Repository (interface + implementation)
 - Either<T> error handling
 
-See: [[data-layer-agent]]
+See: [[Data-Layer-Agent]]
 
 ---
 
@@ -51,7 +51,7 @@ Implements the UI layer for KMP features.
 - Navigation with type-safe routes
 - setState { } for state updates
 
-See: [[ui-layer-agent]]
+See: [[UI-Layer-Agent]]
 
 ---
 
@@ -67,15 +67,15 @@ Completes the 4 integration points and generates living specification.
 3. **initKoin.kt** - Register DI module
 4. **BaseAppNavHost.kt** - Wire navigation
 
-See: [[integration-agent]]
+See: [[Integration-Agent]]
 
 ---
 
 ## Testing Agents
 
-Testing agents are spawned by the [[feature-test|/feature-test]] command to generate comprehensive test coverage.
+Testing agents are spawned by the [[Feature-Test|/feature-test]] command to generate comprehensive test coverage.
 
-See: [[Testing Agents]] | [[feature-test|/feature-test command]]
+See: [[Testing-Agents]] | [[Feature-Test|/feature-test command]]
 
 ---
 
@@ -107,8 +107,8 @@ Reviews feature implementations against architecture rules.
 3. initKoin.kt registers DI module
 4. BaseAppNavHost.kt wires navigation
 
-See: [[code-reviewer]] | [[/feature-review command|feature-review]]
+See: [[Code-Reviewer]] | [[Feature-Review|/feature-review command]]
 
 ---
 
-Back to Home | [[HOME]]
+Back to [[Home]]

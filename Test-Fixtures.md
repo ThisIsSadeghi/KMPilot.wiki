@@ -2,7 +2,7 @@
 
 Generates comprehensive test fixtures for domain models AND UI test fixtures.
 
-**Spawned by:** [[feature-test|/feature-test]] command
+**Spawned by:** [[Feature-Test|/feature-test]] command
 
 ## What It Generates
 
@@ -70,4 +70,4 @@ object LoginUiFixtures {
 
 ---
 
-Back to [[Testing Agents]] | [[Agents]]
+Back to [[Testing-Agents]] | [[Agents]]

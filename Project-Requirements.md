@@ -2,7 +2,7 @@
 
 Architectural patterns and project structure for KMP features.
 
-**New to KMPilot?** Start with [[Getting Started]] to understand features and the development workflow.
+**New to KMPilot?** Start with [[Getting-Started]] to understand features and the development workflow.
 
 ## Directory Structure
 

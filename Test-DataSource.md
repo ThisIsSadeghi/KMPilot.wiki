@@ -2,7 +2,7 @@
 
 Generates DataSource tests using Ktor MockEngine.
 
-**Spawned by:** [[feature-test|/feature-test]] command
+**Spawned by:** [[Feature-Test|/feature-test]] command
 
 ## What It Tests
 
@@ -85,4 +85,4 @@ All tests follow the `ErrorConst` pattern:
 
 ---
 
-Back to [[Testing Agents]] | [[Agents]]
+Back to [[Testing-Agents]] | [[Agents]]

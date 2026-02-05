@@ -31,7 +31,7 @@ Feature Module Structure
 
 ## Agents
 
-### [[data-layer-agent]]
+### [[Data-Layer-Agent]]
 
 Generates the data persistence layer with type-safe API contracts and error handling.
 
@@ -42,7 +42,7 @@ Generates the data persistence layer with type-safe API contracts and error hand
 - Repository (interface + implementation)
 - All using `Either<T>` error handling
 
-### [[ui-layer-agent]]
+### [[UI-Layer-Agent]]
 
 Generates the presentation layer with the 4-state UI pattern.
 
@@ -53,7 +53,7 @@ Generates the presentation layer with the 4-state UI pattern.
 - Navigation with type-safe routes
 - Uses `setState { }` for state updates
 
-### [[integration-agent]]
+### [[Integration-Agent]]
 
 Completes integration of the feature into the application.
 

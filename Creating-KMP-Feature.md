@@ -2,7 +2,7 @@
 
 **Auto-activates when:** User mentions "create feature", "new module", "add feature"
 
-**New to features?** See [[Getting Started]] to understand what "features" are in KMPilot.
+**New to features?** See [[Getting-Started]] to understand what "features" are in KMPilot.
 
 ## Complete Feature Generation Workflow
 

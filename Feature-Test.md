@@ -48,12 +48,12 @@ Phase 6: Validation
 
 | Agent | What It Generates | Dependencies |
 |-------|------------------|--------------|
-| [[test-fixtures]] | `{Feature}Fixtures.kt` + `{Feature}UiFixtures.kt` | None (runs first) |
-| [[test-datasource]] | `{Feature}RemoteDataSourceTest.kt` | Fixtures |
-| [[test-repository]] | `{Feature}RepositoryImplTest.kt` | Fixtures |
-| [[test-viewmodel]] | `{Feature}ViewModelTest.kt` | Fixtures |
-| [[test-ui]] | `{Feature}ScreenTest.kt` (targets ScreenRoot) | UiFixtures |
-| [[test-integration]] | `{Feature}IntegrationTest.kt` | Fixtures |
+| [[Test-Fixtures]] | `{Feature}Fixtures.kt` + `{Feature}UiFixtures.kt` | None (runs first) |
+| [[Test-DataSource]] | `{Feature}RemoteDataSourceTest.kt` | Fixtures |
+| [[Test-Repository]] | `{Feature}RepositoryImplTest.kt` | Fixtures |
+| [[Test-ViewModel]] | `{Feature}ViewModelTest.kt` | Fixtures |
+| [[Test-UI]] | `{Feature}ScreenTest.kt` (targets ScreenRoot) | UiFixtures |
+| [[Test-Integration]] | `{Feature}IntegrationTest.kt` | Fixtures |
 
 ## Generated Files
 

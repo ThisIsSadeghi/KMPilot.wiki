@@ -4,7 +4,7 @@ Specialized agents for generating comprehensive test suites.
 
 ## Overview
 
-Testing Agents are spawned by the [[feature-test|/feature-test]] command to provide full coverage across all layers:
+Testing Agents are spawned by the [[Feature-Test|/feature-test]] command to provide full coverage across all layers:
 
 - **test-fixtures** - Generate model fixtures with sensible defaults
 - **test-datasource** - Generate DataSource tests with MockEngine
@@ -21,7 +21,7 @@ Use the `/feature-test` command:
 /feature-test login
 ```
 
-See [[feature-test]] for full orchestration details.
+See [[Feature-Test]] for full orchestration details.
 
 ## Test Pyramid
 
@@ -42,7 +42,7 @@ See [[feature-test]] for full orchestration details.
 
 ## Agents
 
-### [[test-fixtures]]
+### [[Test-Fixtures]]
 
 Generates reusable test data builders with sensible defaults.
 
@@ -55,7 +55,7 @@ object LoginFixtures {
 }
 ```
 
-### [[test-datasource]]
+### [[Test-DataSource]]
 
 Generates DataSource layer tests using MockEngine.
 
@@ -65,7 +65,7 @@ Generates DataSource layer tests using MockEngine.
 - Status codes
 - JSON serialization
 
-### [[test-repository]]
+### [[Test-Repository]]
 
 Generates Repository layer tests using Mokkery mocking.
 
@@ -75,7 +75,7 @@ Generates Repository layer tests using Mokkery mocking.
 - Data transformation
 - Cache behavior
 
-### [[test-viewmodel]]
+### [[Test-ViewModel]]
 
 Generates ViewModel tests using Turbine for Flow testing.
 
@@ -85,7 +85,7 @@ Generates ViewModel tests using Turbine for Flow testing.
 - Side effects
 - Loading states
 
-### [[test-ui]]
+### [[Test-UI]]
 
 Generates Compose UI tests.
 
@@ -95,7 +95,7 @@ Generates Compose UI tests.
 - State display
 - Navigation events
 
-### [[test-integration]]
+### [[Test-Integration]]
 
 Generates end-to-end integration tests (MockEngine → ViewModel).
 

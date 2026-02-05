@@ -8,7 +8,7 @@ Code Quality tools ensure implementations follow architectural guidelines and be
 
 ## Agent
 
-### [[code-reviewer]]
+### [[Code-Reviewer]]
 
 Reviews feature implementations against Clean Architecture rules.
 
@@ -24,9 +24,9 @@ These commands perform code quality tasks but don't spawn separate agents:
 
 | Command | Purpose |
 |---------|---------|
-| [[audit-spec]] | Audit or generate feature specifications |
-| [[coverage]] | Generate test coverage reports |
-| [[features-health]] | Show health status for all features |
+| [[Audit-Spec]] | Audit or generate feature specifications |
+| [[Coverage]] | Generate test coverage reports |
+| [[Features-Health]] | Show health status for all features |
 
 ## Validation Checklist
 

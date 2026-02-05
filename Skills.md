@@ -2,7 +2,7 @@
 
 Skills auto-activate based on context or can be manually invoked via slash command.
 
-**New to skills?** See [[Getting Started]] for an introduction to how skills work.
+**New to skills?** See [[Getting-Started]] for an introduction to how skills work.
 
 ## Invocation
 
@@ -17,7 +17,7 @@ Skills auto-activate based on context or can be manually invoked via slash comma
 
 **Auto-activates when:** User mentions "create feature", "new module", "add feature"
 
-See: [[Creating KMP Feature]]
+See: [[Creating-KMP-Feature]]
 
 ---
 
@@ -25,7 +25,7 @@ See: [[Creating KMP Feature]]
 
 **Auto-activates when:** User mentions "change feature", "modify feature", "update feature", "add to feature"
 
-See: [[Modifying KMP Feature]]
+See: [[Modifying-KMP-Feature]]
 
 ---
 
@@ -33,7 +33,7 @@ See: [[Modifying KMP Feature]]
 
 **Auto-activates when:** Working in `feature/*/ui/` directories, creating Composables, mentions "UI", "screen", "component"
 
-See: [[Using Design System]]
+See: [[Using-Design-System]]
 
 ---
 
@@ -41,7 +41,7 @@ See: [[Using Design System]]
 
 **Auto-activates when:** User mentions "Swift bridge", "iOS integration", "native SDK"
 
-See: [[Bridging Swift-Kotlin]]
+See: [[Bridging-Swift-Kotlin]]
 
 ---
 
