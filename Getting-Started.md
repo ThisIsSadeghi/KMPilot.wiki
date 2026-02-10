@@ -13,6 +13,7 @@
   - [Skills → Specialized Workflows](#1-skills--specialized-workflows)
   - [Agents → Specialized AI Workers](#2-agents-sub-agents--specialized-ai-workers)
   - [Commands → Direct Operations](#3-commands--direct-operations)
+- [Guardrails](#guardrails)
 - [See It In Action](#see-it-in-action)
 - [Your First 5 Minutes](#your-first-5-minutes)
 - [Write Requests That Work](#write-requests-that-work)
@@ -232,6 +233,31 @@ Executes immediately:
 No workflows, no approvals—just direct action when you need it.
 
 **→ See [[Commands]] for all available commands and usage guide**
+
+---
+
+## Guardrails
+
+KMPilot uses Claude Code **hooks** to automatically enforce architecture rules. These run silently in the background — no action needed from you.
+
+### Feature File Protection
+
+If Claude tries to edit feature source files directly (bypassing the skill workflow), the edit is **blocked automatically** with a message:
+
+```
+Blocked: Cannot edit feature source files directly.
+Use /creating-kmp-feature or /modifying-kmp-feature skill first.
+```
+
+This ensures every feature change goes through the proper skill workflow. Test files and `build.gradle.kts` are excluded from this protection.
+
+### Context Preservation
+
+During long conversations, Claude Code compacts earlier messages to free up context. A hook automatically **re-injects the 10 critical architecture rules and 4 integration points** after compaction, so Claude never "forgets" your project's patterns mid-session.
+
+### Configuration
+
+Hooks are defined in `.claude/settings.json` (committed to the repo, shared across the team). The hook scripts live in `.claude/hooks/`. No per-developer setup is required.
 
 ---
 

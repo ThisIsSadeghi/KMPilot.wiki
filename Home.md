@@ -22,6 +22,7 @@ KMPilot uses Claude Code with specialized skills, agents, and commands to automa
 - Zero-config context discovery (auto-detects package structure)
 - Spec-first development (living documentation)
 - Clean Architecture enforcement
+- Automated guardrails via hooks (protects feature files, preserves rules across long sessions)
 - Parallel agent execution
 - Comprehensive test generation
 
