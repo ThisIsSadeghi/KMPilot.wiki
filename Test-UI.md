@@ -1,116 +1,131 @@
 # Test UI Agent
 
-Generates Compose UI tests using `runComposeUiTest`.
+Generates Compose UI tests using `runComposeUiTest`. Tests run on the `desktopTest` target.
 
-**Spawned by:** [[Feature-Test]] command
+**Spawned by:** [[Feature-Test]] · **Model:** sonnet · **Color:** yellow
+**Output path:**
+
+```
+feature/{name}/src/commonTest/kotlin/{pkg}/{name}/presentation/ui/{Feature}ScreenTest.kt
+```
+
+> UI tests now live in **`commonTest`** (with `compose.desktop.currentOs` added to `desktopTest` deps). The previous `androidTest` location is gone.
 
 ## Key Concept: ScreenRoot Pattern
 
-**Tests ALWAYS target `{Feature}ScreenRoot`**, not `{Feature}Screen`.
-
-ScreenRoot is ViewModel-independent and takes UiState + callbacks directly, making it testable without mocking.
+| Composable | Tested? |
+|------------|---------|
+| `{Feature}Screen` | NO — it's a ViewModel wrapper |
+| `{Feature}ScreenRoot` | YES — ViewModel-independent, takes `UiState` + callbacks |
 
 ```kotlin
-// Screen - ViewModel wrapper (NOT TESTED DIRECTLY)
-@Composable
-fun LoginScreen(viewModel: LoginViewModel = koinViewModel(), ...)
+// NOT TESTED
+@Composable fun DashboardScreen(viewModel: DashboardViewModel, ...) { ... }
 
-// ScreenRoot - ViewModel-independent (THIS IS TESTED)
-@Composable
-fun LoginScreenRoot(uiState: LoginUiModel, onLogin: () -> Unit, onRetry: () -> Unit, ...)
+// THIS IS TESTED
+@Composable fun DashboardScreenRoot(uiState: DashboardUiModel, onRetry: () -> Unit, ...) { ... }
 ```
 
 ## What It Tests
 
-- State rendering (all 4 states: Uninitialized, Loading, Success, Failed)
-- User interactions (button clicks, text input)
-- Callback invocations (onRetry, onBackClick, onItemClick)
-- Accessibility (content descriptions)
-- Error message display using actual ErrorConst messages
+| Group | Cases |
+|-------|-------|
+| **State rendering** | Uninitialized initial, Loading indicator, Success content, Empty placeholder, all error variants |
+| **Callbacks** | Back, Retry, Item click with entity, primary action, delete, submit |
+| **Text input** | Accepts input, `onChange` fires, submit disabled empty/invalid, enabled when valid |
+| **Dialogs** | Appears when `showDialog=true`, shows entity data, confirm/dismiss callbacks, loading indicator when `isActionInProgress` |
+| **Accessibility** | Loading content description, button labels, "Back" description |
 
-## Example Output
+## Skeleton
 
 ```kotlin
 @OptIn(ExperimentalTestApi::class)
-class LoginScreenTest {
+class DashboardScreenTest {
 
     @Test
     fun `shows loading indicator when state is Loading`() = runComposeUiTest {
         setContent {
             MaterialTheme {
-                LoginScreenRoot(
-                    uiState = LoginUiFixtures.createLoadingState(),
-                    onLogin = {},
+                DashboardScreenRoot(
+                    uiState = DashboardUiFixtures.createLoadingState(),
+                    onBackClick = {},
                     onRetry = {},
-                    onBackClick = {}
                 )
             }
         }
+        onNodeWithText("Loading").assertExists()
+    }
 
-        onNodeWithContentDescription("Loading").assertExists()
+    @Test
+    fun `shows content when state is Success`() = runComposeUiTest {
+        val entities = DashboardFixtures.createDashboardList(3)
+        setContent {
+            MaterialTheme {
+                DashboardScreenRoot(
+                    uiState = DashboardUiFixtures.createSuccessState(entities),
+                    onBackClick = {},
+                    onRetry = {},
+                )
+            }
+        }
+        onAllNodesWithText(entities[0].name).onFirst().assertIsDisplayed()
     }
 
     @Test
     fun `shows network error message and retry button`() = runComposeUiTest {
         setContent {
-            LoginScreenRoot(
-                uiState = LoginUiFixtures.createNetworkErrorState(),
-                onLogin = {},
+            DashboardScreenRoot(
+                uiState = DashboardUiFixtures.createNetworkErrorState(),
+                onBackClick = {},
                 onRetry = {},
-                onBackClick = {}
             )
         }
-
-        // ErrorConst.NoNetwork message
-        onNodeWithText("Error, Check your connection and try again.", substring = true).assertIsDisplayed()
+        onNodeWithText("Error: Error, Check your connection and try again.", substring = true).assertIsDisplayed()
         onNodeWithText("Retry").assertIsDisplayed()
     }
 
     @Test
     fun `retry button invokes onRetry callback`() = runComposeUiTest {
         var retryCalled = false
-
         setContent {
-            LoginScreenRoot(
-                uiState = LoginUiFixtures.createNetworkErrorState(),
-                onLogin = {},
+            DashboardScreenRoot(
+                uiState = DashboardUiFixtures.createNetworkErrorState(),
+                onBackClick = {},
                 onRetry = { retryCalled = true },
-                onBackClick = {}
             )
         }
-
         onNodeWithText("Retry").performClick()
         assertTrue(retryCalled)
-    }
-
-    @Test
-    fun `shows content when state is Success`() = runComposeUiTest {
-        setContent {
-            MaterialTheme {
-                LoginScreenRoot(
-                    uiState = LoginUiFixtures.createSuccessState(),
-                    onLogin = {},
-                    onRetry = {},
-                    onBackClick = {}
-                )
-            }
-        }
-
-        onNodeWithText("Welcome").assertIsDisplayed()
     }
 }
 ```
 
-## UiFixtures Usage
+## Callback Naming Conventions
 
-All UI tests use `{Feature}UiFixtures` for consistent state creation:
+| Callback | Purpose |
+|----------|---------|
+| `onBackClick` | navigation back |
+| `onRetry` / `onRetryLoadEntities` | retry failed operation |
+| `onEntityClick` / `onItemClick` | item selection |
+| `onFieldChange` (e.g. `onPinChange`) | input changes |
+| `onPerformAction` (e.g. `onPerformLogin`) | primary action |
+| `onShowDialog` / `onDismissDialog` | dialog visibility |
+| `onConfirmAction` | confirm dialog action |
 
-```kotlin
-// Create specific states for testing
-LoginUiFixtures.createLoadingState()
-LoginUiFixtures.createSuccessState()
-LoginUiFixtures.createNetworkErrorState()  // Uses ErrorConst message
-LoginUiFixtures.createUnauthorizedErrorState()
+## Error Messages from `ErrorConst`
+
+UI tests assert on the **actual rendered text**, which comes from `ErrorConst`:
+
+- Network: `"Error, Check your connection and try again."`
+- Unauthorized: `"You must login (#1001)"`
+- Not found: `"{Resource} not found (#404)"`
+- Server: `"An unknown network error has occurred! (#500)"`
+
+## Verify
+
+```bash
+./gradlew :feature:{featurename}:cleanDesktopTest \
+          :feature:{featurename}:desktopTest --tests "*ScreenTest"
 ```
 
 ---

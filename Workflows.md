@@ -1,92 +1,93 @@
 # Workflows
 
-Complete feature development workflows using KMPilot skills and agents.
+End-to-end recipes that combine skills, agents, and commands.
 
-**New to workflows?** See [[Getting-Started]] for an introduction to how features are created and modified.
+**New to KMPilot?** See [[Getting-Started]] for an introduction to the workflow model.
+
+## Feature Lifecycle
+
+```
+┌─────────────────┐   ┌────────────────────┐   ┌─────────────────┐
+│  ui-designer    │──▶│ creating-kmp /     │──▶│   verify-ui     │
+│  (optional)     │   │ modifying-kmp      │   │   (optional)    │
+└─────────────────┘   └────────────────────┘   └─────────────────┘
+                              │
+                              ▼
+                      ┌────────────────┐
+                      │ /feature-test  │
+                      │ /feature-review│
+                      └────────────────┘
+```
+
+Each step is independently invocable; the only coupling between design and implementation is the **blueprint contract** described in [[Design-Pipeline]].
 
 ## Available Workflows
 
 ### [[Complete-Feature-Creation|Complete Feature Creation]]
 
-Complete workflow for creating a new feature from scratch with all layers.
-
-[Read full workflow →](Complete-Feature-Creation)
-
----
+PRD → tasks → parallel data/UI agents → integration → spec → cleanup. Use this when starting a new feature from scratch.
 
 ### [[Feature-Modification|Feature Modification]]
 
-Spec-first workflow for modifying an existing feature while maintaining consistency.
-
-[Read full workflow →](Feature-Modification)
-
----
+Spec-first modification workflow with a mandatory user-approval gate on the proposed spec diff before any code changes.
 
 ## Test Generation
-
-Use the `/feature-test` command:
 
 ```bash
 /feature-test login
 ```
 
-### Generated Test Files
+Spawns the test orchestration described in [[Feature-Test]] and produces these files under the feature's `commonTest` source set:
 
 ```
-feature/login/src/commonTest/kotlin/
+feature/login/src/commonTest/kotlin/{pkg}/login/
 ├── fixtures/
-│   └── LoginFixtures.kt
+│   ├── LoginFixtures.kt
+│   └── LoginUiFixtures.kt
 ├── data/
-│   ├── remote/
-│   │   └── LoginRemoteDataSourceTest.kt
-│   └── repository/
-│       └── LoginRepositoryTest.kt
+│   ├── datasource/LoginRemoteDataSourceTest.kt
+│   └── LoginRepositoryImplTest.kt
 ├── presentation/
-│   └── viewmodel/
-│       └── LoginViewModelTest.kt
+│   ├── LoginViewModelTest.kt
+│   └── ui/LoginScreenTest.kt   # targets LoginScreenRoot
 └── integration/
     └── LoginIntegrationTest.kt
-
-feature/login/src/androidTest/kotlin/
-└── presentation/
-    └── ui/
-        └── LoginScreenTest.kt
 ```
 
----
+Tests run on the `desktopTest` target; UI tests target the `ScreenRoot` composable, not the ViewModel-wrapping `Screen`.
 
 ## Code Review
-
-Use the `/feature-review` command:
 
 ```bash
 /feature-review login
 ```
 
-### Review Output
+Produces:
 
+- `.claude/docs/login/review.md` — pass/warning/fail summary + per-rule findings
+- `.claude/docs/login/fixes.md` — concrete `file:line` fixes you can paste back
+
+See [[Feature-Review]] for the full ruleset.
+
+## UI Design + Verification
+
+```bash
+/ui-designer myfeature            # Phase 0: project init (one-time) + Phase 1: design
+# user approves design in Stitch
+/creating-kmp-feature              # implementation skill auto-detects the blueprint
+# or: /modifying-kmp-feature
+
+/verify-ui myfeature              # HTML ↔ Code token audit + X-components compliance
 ```
-Reviewing feature: login
 
-✓ Data Layer
-  ✓ LoginRemoteDataSource: Interface + Impl found
-  ✓ LoginRepository: Interface + Impl found
-  ✓ Either<T> used for all suspend functions
-  ✓ Models have @Serializable
+See [[Design-Pipeline]] for what data flows between these.
 
-✓ UI Layer
-  ✓ LoginUiState: All 4 states present
-  ✓ LoginViewModel: Uses setState { }
-  ✓ LoginScreen: Uses X-components
-  ✓ Navigation: Type-safe routes with callbacks
+## Project Health
 
-✓ Integration
-  ✓ settings.gradle.kts: Module included
-  ✓ composeApp/build.gradle.kts: Dependency added
-  ✓ initKoin.kt: DI module registered
-  ✓ BaseAppNavHost.kt: Navigation wired
-
-✅ Review Passed: All rules and integration points validated
+```bash
+/features-health   # snapshot of spec/tests/review presence
+/coverage          # Kover reports for every feature
+/audit-spec name --compare   # spec ↔ implementation drift
 ```
 
 ---

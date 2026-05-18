@@ -1,111 +1,85 @@
 # Agents
 
-Specialized sub-agents invoked by skills or commands to handle focused tasks.
+Specialized sub-agents spawned by skills or commands to handle focused tasks. Each agent has its own context, allowed-tools list, and prompt — they don't pollute the orchestrator's context.
 
-**New to agents?** See [[Getting-Started]] for an introduction to how agents work.
+**New to agents?** See [[Getting-Started]] for an introduction.
 
 ## Quick Reference
 
 | Agent | Purpose | Invoked By |
 |-------|---------|------------|
-| `data-layer-agent` | Data layer (models, DataSource, Repository) | `creating-kmp-feature` |
-| `ui-layer-agent` | UI layer (UiModel, ViewModel, Screens) | `creating-kmp-feature` |
-| `integration-agent` | 4 integration points + spec generation | `creating-kmp-feature` |
-| `test-fixtures` | Generates domain + UI fixtures | `/feature-test` |
+| `data-layer-agent` | Data layer (models, Ktor Resources, DataSource, Repository) | `creating-kmp-feature` |
+| `ui-layer-agent` | UI layer (UiState, UiModel, ViewModel, Screen + ScreenRoot, navigation) | `creating-kmp-feature` |
+| `integration-agent` | DI module + 4 integration points + spec.md generation | `creating-kmp-feature` |
+| `test-fixtures` | Domain + UI fixtures (`{Feature}Fixtures` and `{Feature}UiFixtures`) | `/feature-test` |
 | `test-datasource` | MockEngine DataSource tests | `/feature-test` |
 | `test-repository` | Mokkery Repository tests | `/feature-test` |
 | `test-viewmodel` | Turbine ViewModel tests | `/feature-test` |
-| `test-ui` | Compose UI tests (ScreenRoot) | `/feature-test` |
-| `test-integration` | E2E integration tests | `/feature-test` |
-| `code-reviewer` | Architecture compliance review | `/feature-review` |
+| `test-ui` | Compose UI tests (targets `ScreenRoot`) | `/feature-test` |
+| `test-integration` | E2E MockEngine → ViewModel tests | `/feature-test` |
+| `code-reviewer` | Architecture compliance + spec compliance review | `/feature-review` |
+
+All agents share base instructions in `.claude/agents/_base/common.md` (build validation, error-handling patterns, context-variable contract).
 
 ## Feature Development Agents
 
+These three agents implement Clean Architecture layers in parallel during Phase 3 of `creating-kmp-feature`.
+
 ### `data-layer-agent`
 
-Implements the data layer for KMP features.
-
-**Invoked by:** `creating-kmp-feature` skill (Phase 3)
+Builds the data layer.
 
 **Generates:**
-- Domain models with `@Serializable`
-- Ktor Resources (type-safe API routes)
-- RemoteDataSource (interface + implementation)
-- Repository (interface + implementation)
-- Either<T> error handling
+- `@Serializable` models in `data/model/`
+- Ktor Resources in `data/remote/`
+- `{Entity}RemoteDataSource` interface + `…Impl` in `data/datasource/`
+- `{Entity}Repository` interface + `…Impl` in `data/repository/`
+- `Either<T>` for all fallible operations
+- `feature/{featurename}/build.gradle.kts` (from the gradle template)
 
 See: [[Data-Layer-Agent]]
 
----
-
 ### `ui-layer-agent`
 
-Implements the UI layer for KMP features.
-
-**Invoked by:** `creating-kmp-feature` skill (Phase 3)
+Builds the presentation layer.
 
 **Generates:**
-- UiModel (presentation models)
-- ViewModel with 4-state pattern
-- Composable Screens with X-components
-- Navigation with type-safe routes
-- setState { } for state updates
+- `{Feature}UiState.kt` (sealed interface, 4 states)
+- `{Feature}UiModel.kt` (presentation model)
+- `{Feature}ViewModel.kt` using `setState { copy() }`
+- `presentation/ui/{Feature}Screen.kt` — Screen + ScreenRoot + state routing
+- `presentation/ui/components/` — self-contained UI units
+- `presentation/navigation/` — `@Serializable` Route + `NavGraphBuilder.{featurename}(…)` extension
 
 See: [[UI-Layer-Agent]]
 
----
-
 ### `integration-agent`
 
-Completes the 4 integration points and generates living specification.
+Wires the feature into the app and writes the living specification.
 
-**Invoked by:** `creating-kmp-feature` skill (Phase 3, after data + ui)
+**Completes the 4 Integration Points:**
+1. `settings.gradle.kts` → `include(":feature:{featurename}")`
+2. `composeApp/build.gradle.kts` → `implementation(project(":feature:{featurename}"))`
+3. `initKoin.kt` → `{Feature}Modules.initialize()`
+4. `BaseAppNavHost.kt` → call `{featurename}(onBackClick = { … })`
 
-**Completes 4 Integration Points:**
-1. **settings.gradle.kts** - Include module
-2. **composeApp/build.gradle.kts** - Add dependency
-3. **initKoin.kt** - Register DI module
-4. **BaseAppNavHost.kt** - Wire navigation
+**Also:**
+- Creates `di/{Feature}Modules.kt` (object extending `BaseFeature` with `getKoinModules()` + `initialize()`)
+- Generates `.claude/docs/{featurename}/spec.md` from the spec template, preserving WHY content from the PRD
 
 See: [[Integration-Agent]]
 
----
-
 ## Testing Agents
 
-Testing agents are spawned by the [[Feature-Test]] command to generate comprehensive test coverage.
+Spawned by [[Feature-Test]] (`/feature-test {featurename}`). The command pre-computes a YAML context once and hands a focused slice to each agent — workers do **not** re-read source files.
 
 See: [[Testing-Agents]] | [[Feature-Test]]
-
----
 
 ## Code Quality Agents
 
 ### `code-reviewer`
 
-Reviews feature implementations against architecture rules.
-
-**Invoked via:** `/feature-review {featurename}` command
-
-**What it validates:**
-
-**10 Critical Rules:**
-1. Interface + Impl pairs for DataSource/Repository
-2. Either<T> for all fallible operations
-3. setState { } for state updates (never direct assignment)
-4. 4-state UI: Uninitialized/Loading/Success/Failed
-5. X-components only (no Material3)
-6. ImmutableList for collections
-7. Callback parameters for navigation
-8. Lowercase packages (no hyphens/underscores)
-9. @Serializable on all models
-10. Type-safe navigation routes
-
-**4 Integration Points:**
-1. settings.gradle.kts includes module
-2. composeApp/build.gradle.kts has dependency
-3. initKoin.kt registers DI module
-4. BaseAppNavHost.kt wires navigation
+Reviews a feature against the 10 critical rules, 4 integration points, and the feature's spec (if one exists). Produces `.claude/docs/{featurename}/review.md` and `fixes.md`.
 
 See: [[Code-Reviewer]] | [[Feature-Review]]
 

@@ -1,60 +1,107 @@
 # Test ViewModel Agent
 
-Generates ViewModel tests using Turbine for StateFlow testing.
+Generates ViewModel tests using **Turbine** for `StateFlow` assertions and **Mokkery** to mock the Repository.
 
-**Spawned by:** [[Feature-Test]] command
+**Spawned by:** [[Feature-Test]] · **Model:** sonnet · **Color:** orange
+**Output path:**
+
+```
+feature/{name}/src/commonTest/kotlin/{pkg}/{name}/presentation/{Feature}ViewModelTest.kt
+```
+
+The file sits at the root of `presentation/` (no `viewmodel/` subdir).
+
+## CRITICAL — Test Dispatcher Usage
+
+`advanceUntilIdle()` must be called **immediately after** a method that triggers coroutines. **Never** immediately after ViewModel creation.
+
+```kotlin
+// ❌ WRONG
+createViewModel()
+advanceUntilIdle()    // don't do this!
+
+// ✅ CORRECT — init block testing
+viewModel.uiModel.test {
+    val initial = awaitItem()    // init runs automatically
+    advanceUntilIdle()           // let init coroutine complete
+    val result = awaitItem()
+}
+
+// ✅ CORRECT — after explicit method call
+viewModel.retry()
+advanceUntilIdle()    // immediately after!
+val result = expectMostRecentItem()
+```
 
 ## What It Tests
 
-- Initial state (Uninitialized or Loading)
-- State transitions (Loading → Success, Loading → Failed)
-- Retry flow (Failed → Loading → Success)
-- User actions and their effects
-- Rapid action debouncing
-- Input validation (if applicable)
-- Dialog state management (if applicable)
+| Group | Cases |
+|-------|-------|
+| **Initial state** | Uninitialized or Loading, auto data-load if applicable |
+| **Happy path** | Uninitialized → Loading → Success, mapped data, item count, all fields |
+| **Error path** | → Loading → Failed (Network / Server / Unauthorized), error message |
+| **Retry** | Failed → Loading → Success, Failed → Loading → Failed, retry ignored when not Failed |
+| **Debouncing** | Second load ignored while loading, rapid clicks → single action |
+| **Empty state** | Empty list flag, appropriate message |
+| **Input validation** (forms) | Empty / blank / max length / valid |
+| **User actions** | Correct params, state update on success/failure |
+| **Refresh** | Shows refreshing, updates data, failure keeps existing data |
+| **Dialog** | Show/hide toggling, confirm calls repository |
 
-## Example Output
+## Skeleton
 
 ```kotlin
 @OptIn(ExperimentalCoroutinesApi::class)
-class LoginViewModelTest {
+class DashboardViewModelTest {
+
     private val testDispatcher = StandardTestDispatcher()
-    private val repository = mock<LoginRepository>()
-    private lateinit var viewModel: LoginViewModel
+    private val repository = mock<DashboardRepository>()
+    private lateinit var viewModel: DashboardViewModel
 
-    @BeforeTest
-    fun setup() {
-        Dispatchers.setMain(testDispatcher)
-    }
+    @BeforeTest fun setup()    { Dispatchers.setMain(testDispatcher) }
+    @AfterTest  fun teardown() { Dispatchers.resetMain(); resetAnswers(repository) }
 
-    @AfterTest
-    fun teardown() {
-        Dispatchers.resetMain()
-        resetAnswers(repository)
-    }
+    private fun createViewModel() { viewModel = DashboardViewModel(repository) }
 
-    private fun createViewModel() {
-        viewModel = LoginViewModel(repository)
-    }
-
+    // === Loading → Success ===
     @Test
-    fun `login emits Loading then Success on success`() = runTest {
-        everySuspend { repository.login(any()) } returns
-            LoginFixtures.createSuccessUser()
-
+    fun `loadDashboards emits Loading then Success on success`() = runTest {
+        everySuspend { repository.getDashboards(any(), any(), any()) } returns
+            DashboardFixtures.createSuccessDashboardList()
         createViewModel()
 
         viewModel.uiModelState.test {
             var current = awaitItem()
-            if (current.state is UiState.Uninitialized) {
-                current = awaitItem()
-            }
+            if (current.state is UiState.Uninitialized) current = awaitItem()
             assertTrue(current.state is UiState.Loading)
 
-            viewModel.login("test@example.com", "password")
             advanceUntilIdle()
 
+            current = awaitItem()
+            assertTrue(current.state is UiState.Success)
+            assertEquals(3, (current.state as UiState.Success).value.size)
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    // === Retry flow ===
+    @Test
+    fun `retry after failure transitions to Loading then Success`() = runTest {
+        everySuspend { repository.getDashboards(any(), any(), any()) } sequentiallyReturns listOf(
+            DashboardFixtures.createFailureDashboard(),
+            DashboardFixtures.createSuccessDashboardList(),
+        )
+        createViewModel()
+
+        viewModel.uiModelState.test {
+            var current = awaitItem()
+            while (current.state !is UiState.Failed) {
+                advanceUntilIdle()
+                current = awaitItem()
+            }
+            viewModel.retry()
+            advanceUntilIdle()
             current = expectMostRecentItem()
             assertTrue(current.state is UiState.Success)
 
@@ -62,48 +109,37 @@ class LoginViewModelTest {
         }
     }
 
+    // === User action verification ===
     @Test
-    fun `retry after failure transitions to Success`() = runTest {
-        everySuspend { repository.login(any()) } sequentiallyReturns listOf(
-            LoginFixtures.createFailureUser(),
-            LoginFixtures.createSuccessUser()
-        )
-
+    fun `onAction calls repository with correct params`() = runTest {
+        everySuspend { repository.performAction(any()) } returns Either.Success(Unit)
         createViewModel()
 
         viewModel.uiModelState.test {
-            // Wait for initial failure
-            var current = awaitItem()
-            while (current.state !is UiState.Failed) {
-                advanceUntilIdle()
-                current = awaitItem()
-            }
-
-            // Retry
-            viewModel.retry()
+            skipItems(1)
+            viewModel.onAction("test-param")
             advanceUntilIdle()
-
-            current = expectMostRecentItem()
-            assertTrue(current.state is UiState.Success)
-
+            verifySuspend { repository.performAction("test-param") }
             cancelAndIgnoreRemainingEvents()
         }
     }
 }
 ```
 
-## Critical Rule: advanceUntilIdle()
-
-**MUST be called immediately after any method that triggers coroutines:**
+## Turbine Tips
 
 ```kotlin
-// WRONG - after ViewModel creation
-createViewModel()
-advanceUntilIdle() // Don't do this!
+cancelAndIgnoreRemainingEvents()
+skipItems(1)
+while (current.state !is UiState.Success) { current = awaitItem() }
+expectNoEvents()
+```
 
-// CORRECT - after method call
-viewModel.retry()
-advanceUntilIdle() // Immediately after!
+## Verify
+
+```bash
+./gradlew :feature:{featurename}:cleanDesktopTest \
+          :feature:{featurename}:desktopTest --tests "*ViewModelTest"
 ```
 
 ---

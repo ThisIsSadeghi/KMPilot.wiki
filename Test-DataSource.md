@@ -1,87 +1,121 @@
 # Test DataSource Agent
 
-Generates DataSource tests using Ktor MockEngine.
+Generates DataSource tests using Ktor `MockEngine`.
 
-**Spawned by:** [[Feature-Test]] command
+**Spawned by:** [[Feature-Test]] · **Model:** sonnet · **Color:** blue
+**Output path:**
+
+```
+feature/{name}/src/commonTest/kotlin/{pkg}/{name}/data/datasource/{Feature}RemoteDataSourceTest.kt
+```
+
+Does **not** re-read source files; uses the YAML context the orchestrator passes.
 
 ## What It Tests
 
-- HTTP success cases (200 OK with valid responses)
-- HTTP error codes (400, 401, 404, 500, 503)
-- Network failures (connection refused, timeout)
-- JSON parsing edge cases (malformed, missing fields, extra fields)
-- Request verification (URL, method, headers, body)
+| Group | Cases |
+|-------|-------|
+| **Success** | 200 single entity, 200 list, 200 empty list, paginated (if applicable) |
+| **HTTP errors** | 400, 401, 403, 404, 500, 503 — each maps through `ErrorConst` |
+| **Network failures** | Connection refused, timeout, unknown host → `NoNetwork` |
+| **Parsing** | Malformed JSON, missing fields, null optionals, extra fields ignored |
+| **Request verification** | Correct URL, method, auth header, content-type, body, query params |
 
-## Example Output
+## Skeleton
 
 ```kotlin
-class LoginRemoteDataSourceTest {
+class DashboardRemoteDataSourceTest {
+
     private lateinit var mockEngine: MockEngine
 
     private fun createDataSource(
-        handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData
-    ): LoginRemoteDataSource {
+        handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
+    ): DashboardRemoteDataSource {
         mockEngine = MockEngine { request -> handler(request) }
         val client = HttpClient(mockEngine) {
-            install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
+            install(ContentNegotiation) {
+                json(Json { ignoreUnknownKeys = true; isLenient = true })
+            }
             install(Resources)
         }
-        return LoginRemoteDataSourceImpl(ApiClient(client))
+        return DashboardRemoteDataSourceImpl(ApiClient(client))
     }
 
+    // === Success ===
     @Test
-    fun `login returns success when API returns 200`() = runTest {
-        val dataSource = createDataSource { request ->
+    fun `getDashboard returns success when API returns 200`() = runTest {
+        val ds = createDataSource { _ ->
             respond(
-                content = LoginFixtures.validLoginResponseJson,
+                content = DashboardFixtures.validDashboardJson,
                 status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
             )
         }
 
-        val result = dataSource.login(LoginFixtures.createLoginRequest())
+        val result = ds.getDashboard()
         assertTrue(result is Either.Success)
     }
 
+    // === HTTP errors — copy the block, change status + JSON ===
     @Test
-    fun `login returns failure on 401 Unauthorized`() = runTest {
-        val dataSource = createDataSource { request ->
+    fun `getDashboard returns failure on 401 Unauthorized`() = runTest {
+        val ds = createDataSource { _ ->
             respond(
-                content = LoginFixtures.error401Json, // {"detail": "...", "code": null}
+                content = DashboardFixtures.error401Json,
                 status = HttpStatusCode.Unauthorized,
-                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
             )
         }
 
-        val result = dataSource.login(LoginFixtures.createLoginRequest())
-
-        // HTTP 401 always maps to ErrorConst.Unauthorized
+        val result = ds.getDashboard()
         assertTrue(result is Either.Failure)
         val error = (result as Either.Failure).error as ErrorModel.MessageCode
         assertEquals("You must login", error.message)
         assertEquals(1001, error.code)
     }
 
+    // === Network ===
     @Test
-    fun `login returns failure on connection error`() = runTest {
-        val dataSource = createDataSource { _ ->
-            throw Exception("Connection refused")
-        }
-
-        val result = dataSource.login(LoginFixtures.createLoginRequest())
-
+    fun `getDashboard returns failure on connection error`() = runTest {
+        val ds = createDataSource { _ -> throw Exception("Connection refused") }
+        val result = ds.getDashboard()
         assertTrue(result is Either.Failure)
         assertEquals(ErrorConst.NoNetwork, (result as Either.Failure).error)
+    }
+
+    // === Request verification ===
+    @Test
+    fun `getDashboard sends correct request path`() = runTest {
+        var capturedUrl: String? = null
+        val ds = createDataSource { request ->
+            capturedUrl = request.url.toString()
+            respond(
+                content = DashboardFixtures.validDashboardResponseJson,
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+            )
+        }
+        ds.getDashboard()
+        assertNotNull(capturedUrl)
+        assertTrue(capturedUrl!!.contains("/api/v1/dashboard/"))
     }
 }
 ```
 
-## Error Handling Pattern
+## Error-mapping Pattern
 
-All tests follow the `ErrorConst` pattern:
-- HTTP 401 always maps to `ErrorConst.Unauthorized` (message: "You must login (#1001)")
-- Blank/null detail in response triggers `ServerUnknownError(httpCode)`
-- Connection failures trigger `ErrorConst.NoNetwork`
+All tests follow the `ErrorConst` mapping:
+
+- HTTP 401 → `ErrorConst.Unauthorized` ("You must login (#1001)")
+- Blank / null `detail` → `ServerUnknownError(httpCode)`
+- Connection failures → `ErrorConst.NoNetwork`
+
+## Verify
+
+```bash
+./gradlew :feature:{featurename}:cleanDesktopTest \
+          :feature:{featurename}:desktopTest --tests "*RemoteDataSourceTest"
+```
 
 ---
 

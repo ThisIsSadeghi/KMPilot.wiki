@@ -1,72 +1,153 @@
 # Test Fixtures Agent
 
-Generates comprehensive test fixtures for domain models AND UI test fixtures.
+Generates two reusable test data files: domain fixtures and UI fixtures.
 
-**Spawned by:** [[Feature-Test]] command
+**Spawned by:** [[Feature-Test]] · **Model:** sonnet · **Color:** purple
+**Output paths:**
 
-## What It Generates
+```
+feature/{name}/src/commonTest/kotlin/{pkg}/{name}/fixtures/{Feature}Fixtures.kt
+feature/{name}/src/commonTest/kotlin/{pkg}/{name}/fixtures/{Feature}UiFixtures.kt
+```
 
-### 1. Domain Fixtures (`{Feature}Fixtures.kt`)
+The agent does **not** re-read source files; it works from the YAML context the orchestrator passes.
+
+## `{Feature}Fixtures.kt`
+
+Domain-level factories with sensible defaults plus mandatory edge cases.
 
 ```kotlin
-object LoginFixtures {
-    // Core factories
-    fun createUser(
-        id: String = "user-123",
-        name: String = "Test User",
-        email: String = "test@example.com"
-    ) = User(id, name, email)
+object DashboardFixtures {
 
-    fun createUserList(count: Int = 3) =
-        (1..count).map { createUser(id = "id-$it") }
+    // === DOMAIN MODEL FACTORIES ===
 
-    // Edge cases (MANDATORY)
-    fun createUserWithNullOptionals() = createUser(name = null)
-    fun createUserWithEmptyStrings() = createUser(name = "")
-    fun createUserWithSpecialCharacters() = createUser(name = "Test's \"User\" <>&")
-    fun createUserWithUnicode() = createUser(name = "Test 日本語 emoji")
+    fun createDashboard(
+        id: String = "test-id",
+        name: String = "Test Name",
+        description: String? = "Test Description",
+        // ... every field with a default
+    ) = Dashboard(id = id, name = name, description = description)
 
-    // Error helpers (using ErrorConst)
-    val networkError = ErrorConst.NoNetwork
+    fun createDashboardList(count: Int = 3) =
+        (1..count).map { i -> createDashboard(id = "id-$i", name = "Entity $i") }
+
+    fun createEmptyDashboardList() = emptyList<Dashboard>()
+    fun createSingleDashboardList() = listOf(createDashboard())
+    fun createLargeDashboardList(count: Int = 100) = createDashboardList(count)
+
+    // === EDGE CASES (ALL MANDATORY) ===
+    fun createDashboardWithNullOptionals() = createDashboard(description = null)
+    fun createDashboardWithEmptyStrings() = createDashboard(name = "", description = "")
+    fun createDashboardWithBlankStrings() = createDashboard(name = "   ", description = "   ")
+    fun createDashboardWithSpecialCharacters() = createDashboard(
+        name = "Test's \"Entity\" with <special> & chars",
+        description = "Line1\nLine2\tTabbed",
+    )
+    fun createDashboardWithUnicode() = createDashboard(name = "Test 日本語 🎉")
+    fun createDashboardWithLongStrings() = createDashboard(name = "a".repeat(500))
+    fun createDashboardWithMaxValues() = createDashboard(/* numeric = MAX_VALUE */)
+    fun createDashboardWithMinValues() = createDashboard(/* numeric = MIN_VALUE / 0 */)
+
+    // === DTO FACTORIES + RESPONSE WRAPPERS ===
+    fun createDashboardDto(/* ALL DTO fields */) = DashboardDto(/* ... */)
+    fun createDashboardResponse(
+        results: List<DashboardDto> = createDashboardDtoList(),
+        count: Int = results.size,
+        next: String? = null,
+        previous: String? = null,
+    ) = DashboardResponse(results, count, next, previous)
+
+    // === ERROR HELPERS (ErrorConst) ===
+    val networkError      = ErrorConst.NoNetwork
     val unauthorizedError = ErrorConst.Unauthorized
-    val serverError = ErrorConst.ServerUnknownError(500)
-    val notFoundError = ErrorModel.MessageCode("Not found", 404)
+    val notFoundError     = ErrorModel.MessageCode("Dashboard not found", 404)
+    val badRequestError   = ErrorModel.MessageCode("Invalid request parameters", 4001)
+    val timeoutError      = ErrorConst.ServerUnknownError(408)
+    val serverError       = ErrorConst.ServerUnknownError(500)
+    val serviceUnavailableError = ErrorConst.ServerUnknownError(503)
+    val serializationError = ErrorConst.SerializationError
 
-    // Either helpers
-    fun createSuccessUser() = Either.Success(createUser())
-    fun createFailureUser(error: ErrorModel = networkError) = Either.Failure(error)
+    // === EITHER HELPERS ===
+    fun createSuccessDashboard(entity: Dashboard = createDashboard()) = Either.Success(entity)
+    fun createSuccessDashboardList(entities: List<Dashboard> = createDashboardList()) = Either.Success(entities)
+    fun createFailureDashboard(error: ErrorModel = networkError) = Either.Failure(error)
 
-    // JSON responses (for MockEngine)
-    val validUserJson = """{"id": "user-123", "name": "Test User"}"""
+    // === JSON RESPONSES (NetworkErrorModel format) ===
+    val validDashboardJson      = """{"id": "test-id", "name": "Test Name"}"""
+    val validDashboardListJson  = """[ ... ]"""
+    val emptyDashboardListJson  = "[]"
+    val error400Json = """{"detail": "Invalid request parameters", "code": 4001}"""
     val error401Json = """{"detail": "Unauthorized", "code": null}"""
-    val error500Json = """{"detail": "Server error", "code": 5001}"""
+    val error404Json = """{"detail": "Dashboard not found", "code": 404}"""
+    val error500Json = """{"detail": "Internal Server Error", "code": 5001}"""
+    val error503Json = """{"detail": null, "code": null}"""
+    val malformedJson        = "{ invalid json"
+    val incompleteJson       = """{"id": "test-id"}"""
+    val nullFieldsJson       = """{"id": "test-id", "name": "Test", "description": null}"""
+    val extraFieldsJson      = """{"id": "test-id", "name": "Test", "unknownField": "ignored"}"""
+    val emptyStringFieldsJson = """{"id": "", "name": ""}"""
+    val specialCharsJson     = """{"id": "test-id", "name": "Test's \"Name\" & <more>"}"""
+    val unicodeJson          = """{"id": "test-id", "name": "日本語 🎉"}"""
 }
 ```
 
-### 2. UI Fixtures (`{Feature}UiFixtures.kt`)
+## `{Feature}UiFixtures.kt`
+
+UI-state factories. The 4 mandatory states plus common variations.
 
 ```kotlin
-object LoginUiFixtures {
-    // 4 mandatory states
-    fun createUninitializedState() = LoginUiModel(state = UiState.Uninitialized)
-    fun createLoadingState() = LoginUiModel(state = UiState.Loading)
-    fun createSuccessState() = LoginUiModel(state = UiState.Success(LoginFixtures.createUser()))
-    fun createEmptyState() = LoginUiModel(state = UiState.Success(emptyList()))
-    fun createErrorState(msg: String = "Error") = LoginUiModel(state = UiState.Failed(ErrorModel.Message(msg)))
+object DashboardUiFixtures {
 
-    // Error variations (using ErrorConst messages)
-    fun createNetworkErrorState() = createErrorState("Error, Check your connection and try again.")
-    fun createUnauthorizedErrorState() = createErrorState("You must login (#1001)")
-    fun createServerErrorState() = createErrorState("An unknown network error has occurred! (#500)")
+    // === 4 MANDATORY STATES ===
+    fun createUninitializedState() = DashboardUiModel(state = UiState.Uninitialized)
+    fun createLoadingState()       = DashboardUiModel(state = UiState.Loading)
+    fun createSuccessState(entities: List<Dashboard> = DashboardFixtures.createDashboardList()) =
+        DashboardUiModel(state = UiState.Success(entities.toImmutableList()))
+    fun createEmptyState() = DashboardUiModel(state = UiState.Success(persistentListOf()))
+    fun createErrorState(message: String = "Something went wrong") =
+        DashboardUiModel(state = UiState.Failed(ErrorModel.Message(message)))
+
+    // === SUCCESS VARIATIONS ===
+    fun createSingleItemState() = createSuccessState(DashboardFixtures.createSingleDashboardList())
+    fun createLargeListState(count: Int = 50) = createSuccessState(DashboardFixtures.createDashboardList(count))
+
+    // === ERROR VARIATIONS ===
+    fun createNetworkErrorState()      = DashboardUiModel(state = UiState.Failed(DashboardFixtures.networkError))
+    fun createUnauthorizedErrorState() = DashboardUiModel(state = UiState.Failed(DashboardFixtures.unauthorizedError))
+    fun createNotFoundErrorState()     = DashboardUiModel(state = UiState.Failed(DashboardFixtures.notFoundError))
+    fun createServerErrorState()       = DashboardUiModel(state = UiState.Failed(DashboardFixtures.serverError))
+
+    // === INPUT / DIALOG / SELECTION (when applicable) ===
+    fun createWithValidInput(inputValue: String = "valid input") = DashboardUiModel(...)
+    fun createShowingConfirmDialog(entity: Dashboard = DashboardFixtures.createDashboard()) = DashboardUiModel(...)
+    fun createWithSelectedItem(selectedId: String = "id-1") = DashboardUiModel(...)
+    fun createWithSearchQuery(query: String = "search term") = DashboardUiModel(...)
 }
 ```
 
-## Key Features
+## Checklist
 
-- All fixtures use `ErrorConst` from `{CORE_DATA_PKG}` for consistent error handling
-- Edge case factories are mandatory (null optionals, empty strings, unicode, etc.)
-- JSON responses match `NetworkErrorModel` format: `{"detail": "...", "code": ...}`
-- UI fixtures cover all 4 states: Uninitialized, Loading, Success, Failed
+**`{Feature}Fixtures.kt`:**
+
+- `createEntity()` with ALL fields | List / Empty / Single / Large
+- Edge cases: NullOptionals, EmptyStrings, BlankStrings, SpecialCharacters, Unicode, LongStrings, MaxValues, MinValues
+- DTO factories | Response wrappers (if paginated)
+- Error helpers using `ErrorConst` (8 types)
+- Either helpers: `createSuccessEntity()`, `createFailureEntity()`
+- JSON: valid, empty, error (400-503), malformed, incomplete, nullFields, extraFields, specialChars, unicode
+
+**`{Feature}UiFixtures.kt`:**
+
+- 4 base states: Uninitialized, Loading, Success, Empty, Error
+- Success variations: Single, Large
+- Error variations: Network, Unauthorized, NotFound, Server
+- Dialog / Input / Selection states (if applicable)
+
+## Verify
+
+```bash
+./gradlew :feature:{featurename}:compileTestKotlinDesktop
+```
 
 ---
 

@@ -1,108 +1,79 @@
 # Testing Agents
 
-Specialized agents for generating comprehensive test suites.
+Six specialized agents that generate a comprehensive test suite for a feature. Spawned by [[Feature-Test]] (`/feature-test {featurename}`), which pre-computes a YAML context once and hands a focused slice to each agent — **workers do not re-read source files**.
 
-## Overview
+| Agent | Output | Color |
+|-------|--------|-------|
+| [[Test-Fixtures]] | `{Feature}Fixtures.kt` + `{Feature}UiFixtures.kt` | purple |
+| [[Test-DataSource]] | `{Feature}RemoteDataSourceTest.kt` | blue |
+| [[Test-Repository]] | `{Feature}RepositoryImplTest.kt` | cyan |
+| [[Test-ViewModel]] | `{Feature}ViewModelTest.kt` | orange |
+| [[Test-UI]] | `{Feature}ScreenTest.kt` (targets `ScreenRoot`) | yellow |
+| [[Test-Integration]] | `{Feature}IntegrationTest.kt` | red |
 
-Testing Agents are spawned by the [[Feature-Test]] command to provide full coverage across all layers:
-
-- **test-fixtures** - Generate model fixtures with sensible defaults
-- **test-datasource** - Generate DataSource tests with MockEngine
-- **test-repository** - Generate Repository tests with Mokkery
-- **test-viewmodel** - Generate ViewModel tests with Turbine
-- **test-ui** - Generate Compose UI tests
-- **test-integration** - Generate E2E integration tests
-
-## Invocation
-
-Use the `/feature-test` command:
-
-```bash
-/feature-test login
-```
-
-See [[Feature-Test]] for full orchestration details.
+All test files land in **`commonTest`** — the previous `androidTest` split is gone. Tests run on the `desktopTest` target.
 
 ## Test Pyramid
 
 ```
-        ┌──────────┐
-        │ E2E      │  test-integration
-        ├──────────┤
-        │  UI      │  test-ui
-        ├──────────┤
-        │ViewModel│  test-viewmodel
-        ├──────────┤
-        │Repository│  test-repository
-        ├──────────┤
-        │DataSource│  test-datasource
-        └──────────┘
-        Fixtures   ← test-fixtures (shared)
+              ┌───────────────────┐
+              │  Integration      │  test-integration
+              ├───────────────────┤
+              │  UI               │  test-ui (ScreenRoot)
+              ├───────────────────┤
+              │  ViewModel        │  test-viewmodel
+              ├───────────────────┤
+              │  Repository       │  test-repository
+              ├───────────────────┤
+              │  DataSource       │  test-datasource
+              └───────────────────┘
+              Fixtures (shared)    ← test-fixtures
 ```
 
-## Agents
+## Execution Order
 
-### [[Test-Fixtures]]
+The `/feature-test` command spawns agents in three waves to keep memory usage safe (max 3 parallel):
 
-Generates reusable test data builders with sensible defaults.
-
-**Creates:**
-```kotlin
-object LoginFixtures {
-    fun loginRequest(...)
-    fun loginResponse(...)
-    fun user(...)
-}
+```
+Wave 1: test-fixtures  ← runs alone, others depend on it
+Wave 2: test-datasource + test-repository  ← parallel
+Wave 3: test-viewmodel + test-ui + test-integration  ← parallel
 ```
 
-### [[Test-DataSource]]
+## Output Layout
 
-Generates DataSource layer tests using MockEngine.
+```
+feature/{name}/src/commonTest/kotlin/{pkg}/{name}/
+├── fixtures/
+│   ├── {Feature}Fixtures.kt
+│   └── {Feature}UiFixtures.kt
+├── data/
+│   ├── datasource/{Feature}RemoteDataSourceTest.kt
+│   └── {Feature}RepositoryImplTest.kt
+├── presentation/
+│   ├── {Feature}ViewModelTest.kt
+│   └── ui/{Feature}ScreenTest.kt   # targets ScreenRoot
+└── integration/
+    └── {Feature}IntegrationTest.kt
+```
 
-**Tests:**
-- HTTP response handling
-- Error scenarios
-- Status codes
-- JSON serialization
+## Cross-Cutting Patterns
 
-### [[Test-Repository]]
+- **`ErrorConst` everywhere** — `ErrorConst.NoNetwork`, `ErrorConst.Unauthorized`, `ErrorConst.ServerUnknownError(code)`, `ErrorConst.SerializationError`.
+- **JSON error format** — `{"detail": "...", "code": ...}` matches `NetworkErrorModel`.
+- **UI tests target `ScreenRoot`** — the ViewModel-independent composable. The `Screen` wrapper is not tested.
+- **`advanceUntilIdle()` is called *after* a coroutine-launching method**, never immediately after `createViewModel()`.
 
-Generates Repository layer tests using Mokkery mocking.
+## Agent Pages
 
-**Tests:**
-- DataSource delegation
-- Error propagation
-- Data transformation
-- Cache behavior
+- [[Test-Fixtures]]
+- [[Test-DataSource]]
+- [[Test-Repository]]
+- [[Test-ViewModel]]
+- [[Test-UI]]
+- [[Test-Integration]]
 
-### [[Test-ViewModel]]
-
-Generates ViewModel tests using Turbine for Flow testing.
-
-**Tests:**
-- State transitions
-- Event handling
-- Side effects
-- Loading states
-
-### [[Test-UI]]
-
-Generates Compose UI tests.
-
-**Tests:**
-- Component rendering
-- User interactions
-- State display
-- Navigation events
-
-### [[Test-Integration]]
-
-Generates end-to-end integration tests (MockEngine → ViewModel).
-
-**Tests:**
-- Full flow from API to UI state
-- Real repository/datasource integration
-- Error handling across layers
+See [[Feature-Test]] for the orchestration that ties them together.
 
 ---
 

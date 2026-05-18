@@ -1,272 +1,152 @@
 # Creating KMP Feature Skill
 
-**Auto-activates when:** User mentions "create feature", "new module", "add feature"
+End-to-end orchestration for building a brand new feature: PRD → tasks → parallel data/UI/integration → living spec → cleanup.
 
-**New to features?** See [[Getting-Started]] to understand what "features" are in KMPilot.
+**Invocation:**
+```bash
+/creating-kmp-feature
+```
+**Auto-activates when** the user says "create a feature", "new module", "add feature", etc.
 
-## Complete Feature Generation Workflow
+**Architecture reference:** `.claude/skills/_shared/patterns.md`
+
+## Workflow
 
 ```
-Phase 0: Context Discovery (AUTO)
-├── Detect PKG_PREFIX from feature/*/build.gradle.kts
-├── Find initKoin.kt path (contains startKoin)
-├── Find BaseAppNavHost.kt path (contains NavHost)
-└── Detect core module packages
+Phase 0  →  Phase 0.5  →  Phase 1  →  [USER CONFIRMS]
+                                        │
+                                        ▼
+                                   Phase 2  →  [USER CONFIRMS]
+                                        │
+                                        ▼
+                              Activate hook marker
+                                        │
+                                        ▼
+                                   Phase 3  →  Phase 4  →  Remove marker  →  Done
+```
 
-Phase 1: PRD Generation
-├── Analyze user prompt
-├── Generate Product Requirements Document
-├── Save to .claude/docs/{feature}/prd.txt
-└── ⏸️ Wait for user approval
+### Phase 0 — Context Discovery (auto)
 
-Phase 2: Task Generation
-├── Break PRD into implementation tasks
-├── Assign tasks to agents (data, ui, integration)
-├── Save to .claude/docs/{feature}/tasks.md
-└── ⏸️ Wait for user approval
+Detects, from the existing codebase:
 
-Phase 3: Implementation (Parallel)
-├── 🔧 data-layer-agent (runs in parallel)
-│   ├── Create models with @Serializable
-│   ├── Create Ktor Resources (type-safe routes)
-│   ├── Implement RemoteDataSource (interface + impl)
-│   ├── Implement Repository (interface + impl)
-│   └── Validate build
-│
-├── 🎨 ui-layer-agent (runs in parallel)
-│   ├── Create UiModel (presentation models)
-│   ├── Implement ViewModel with 4-state pattern
-│   ├── Create Composable Screens with X-components
-│   ├── Setup Navigation with type-safe routes
-│   └── Validate build
-│
-└── 🔗 integration-agent (runs after data + ui)
-    ├── Create DI module with Koin
-    ├── Add to settings.gradle.kts
-    ├── Add dependency to composeApp
-    ├── Register in initKoin.kt
-    ├── Wire navigation in BaseAppNavHost.kt
-    ├── Generate living specification
-    └── Validate full build
+- `PKG_PREFIX` (e.g. `thisissadeghi`)
+- `INIT_KOIN_PATH` — file containing `startKoin`
+- `NAV_HOST_PATH` — file containing the NavHost
+- Core module packages (`CORE_COMMON_PKG`, `CORE_DATA_PKG`, `CORE_DESIGNSYSTEM_PKG`)
 
-Phase 4: Cleanup
-├── Verify spec.md exists
-├── Remove prd.txt (ephemeral)
-├── Remove tasks.md (ephemeral)
-└── Remove task-*.md files (ephemeral)
+No user input required.
+
+### Phase 0.5 — Design Artifact Detection
+
+Looks for a Stitch design blueprint:
+
+1. Does `.claude/docs/{featurename}/designs/{featurename}_blueprint.md` exist?
+2. Read `.claude/docs/_project/stitch-project.json` → `features[featurename].blueprintConsumed`.
+
+| Blueprint exists? | `blueprintConsumed` | Mode |
+|-------------------|---------------------|------|
+| Yes | `false` | **Design-aware** — blueprint drives UI layer |
+| Yes | `true` | Normal — already consumed |
+| No | N/A | Normal |
+
+In design-aware mode, the blueprint's Pre-Implementation Contract auto-populates the UI section of the PRD in Phase 1.
+
+### Phase 1 — PRD Generation
+
+Analyses the request, picks the simple or complex template (`templates/prd-simple.md` or `prd-complex.md`), writes `.claude/docs/{featurename}/prd.md`, and **waits for user approval**.
+
+### Phase 2 — Task Generation
+
+Breaks the PRD into agent-assigned tasks using `templates/task-template.md`, writes `tasks.md` plus individual `task-*.md` files, and **waits for user approval**.
+
+### Phase 3 — Implementation
+
+Three agents execute the work; **parallel is the recommended pattern**:
+
+| Agent | Layer | Runs |
+|-------|-------|------|
+| `data-layer-agent` | Models, Resources, DataSource, Repository, build.gradle.kts | First or parallel |
+| `ui-layer-agent` | UiState, UiModel, ViewModel, Screen + ScreenRoot, navigation | First or parallel |
+| `integration-agent` | DI module + 4 integration points + `spec.md` | Last (after data + UI) |
+
+Before any feature edit the skill activates the hook marker:
+
+```bash
+touch /tmp/.claude-kmpilot-skill-active
+```
+
+### Phase 4 — Cleanup
+
+1. Verify `spec.md` exists.
+2. Remove `prd.md` + `tasks.md` + `task-*.md` (they're ephemeral; `spec.md` is permanent).
+3. If design-aware: set `features[featurename].blueprintConsumed = true` in `stitch-project.json`.
+4. Remove the hook marker:
+
+   ```bash
+   rm -f /tmp/.claude-kmpilot-skill-active
+   ```
+
+## Critical Rules
+
+1. **User approval required** after Phase 1 (PRD) and Phase 2 (tasks). Never skip.
+2. **Documentation lives at** `.claude/docs/{featurename}/`. PRD/tasks are ephemeral, `spec.md` is permanent.
+3. **Validate build after each layer**:
+   ```bash
+   ./gradlew :feature:{featurename}:assembleAndroidMain
+   ```
+
+## Error Handling
+
+On build failure, layer-specific troubleshooting docs are loaded on demand:
+
+- Data layer → `troubleshooting/data.md`
+- UI layer → `troubleshooting/ui.md`
+- Integration → `troubleshooting/integration.md`
+
+## Completion Report
+
+```
+## Feature Complete: {FeatureName}
+- Data layer implemented
+- UI layer implemented
+- Integration complete (4 points)
+- Build passing + ktlint formatted
+- Living spec: .claude/docs/{featurename}/spec.md
+- Ephemeral artifacts cleaned
+{Design-aware: "- blueprintConsumed set to true in stitch-project.json"}
+
+Next: navController.navigate({FeatureName}Route)
 ```
 
 ## Examples
 
-### Simple Feature (UI-only, no API)
-```bash
+### Simple feature (UI only)
+```
 > Create settings feature with toggle switches for notifications and dark mode
 ```
-Generates: ViewModel, Screen, Navigation (no DataSource/Repository)
+Generates: ViewModel, Screen, Navigation, DI module — no DataSource/Repository.
 
-### Complex Feature (API + multiple screens)
-```bash
-> Create product catalog with list, search, filters, and detail screens
+### Feature with API
 ```
-Generates: Models, Ktor Resources, DataSource, Repository, UiModels, ViewModels, Screens, Navigation
-
-### Feature with Authentication
-```bash
-> Create login feature with email/password and OAuth support
+> Create product catalog with list, search, and detail screens
+> GET /api/products → { id, name, price, imageUrl }
 ```
-Generates: LoginRequest/Response models, AuthRepository, LoginViewModel, LoginScreen, token storage
+Generates: Models, Ktor Resources, DataSource, Repository, UiState, UiModel, ViewModels, Screens, Navigation, DI module.
 
-### Complete Feature with API Details
-
-```bash
-> Create a book library feature with the following:
->
-> Screens:
-> - Book list screen with search and filters
-> - Book detail screen with description and reviews
->
-> API Endpoints:
->
-> 1. GET /api/books?search={query}&genre={genre}
->    Response: {
->      "books": [
->        {
->          "id": "book-123",
->          "title": "Clean Code",
->          "author": "Robert Martin",
->          "genre": "Programming",
->          "coverUrl": "https://example.com/cover.jpg",
->          "rating": 4.5,
->          "publishYear": 2008
->        }
->      ],
->      "total": 42
->    }
->
-> 2. GET /api/books/{id}
->    Response: {
->      "id": "book-123",
->      "title": "Clean Code",
->      "author": "Robert Martin",
->      "genre": "Programming",
->      "description": "A handbook of agile software craftsmanship...",
->      "coverUrl": "https://example.com/cover.jpg",
->      "rating": 4.5,
->      "reviewCount": 1250,
->      "publishYear": 2008,
->      "isbn": "978-0132350884"
->    }
->
-> 3. POST /api/books/{id}/favorite
->    Request: { "isFavorite": true }
->    Response: { "success": true }
+### Design-aware
 ```
-
-Generates:
-- **Models**: `Book`, `BookDetail`, `BooksResponse`, `FavoriteRequest`, `FavoriteResponse`
-- **Ktor Resources**: `BookResource`, `BookResource.Id`, `BookResource.Favorite`
-- **DataSource**: Interface + Impl with all three endpoints
-- **Repository**: Interface + Impl with domain logic
-- **UiModels**: `BookUiModel`, `BookDetailUiModel` with formatted data
-- **ViewModels**: `BookListViewModel`, `BookDetailViewModel` with search/filter state
-- **Screens**: `BookListScreen` with search bar, filters, and grid/list toggle; `BookDetailScreen` with scrollable content
-- **Navigation**: Type-safe routes for list and detail screens
-- **Tests**: Complete test coverage for all layers
-
-## What Gets Generated
-
-### Data Layer
-
-```kotlin
-// Models
-@Serializable
-data class Product(
-    val id: String,
-    val name: String,
-    val price: Double,
-    val imageUrl: String?
-)
-
-// Ktor Resources
-@Resource("/products")
-class ProductResource {
-    @Resource("{id}")
-    data class Id(val parent: ProductResource, val id: String)
-}
-
-// DataSource
-interface ProductRemoteDataSource {
-    suspend fun getProducts(): Either<List<Product>>
-    suspend fun getProduct(id: String): Either<Product>
-}
-
-class ProductRemoteDataSourceImpl(
-    private val client: ApiClient
-) : ProductRemoteDataSource {
-    override suspend fun getProducts(): Either<List<Product>> =
-        client.get(ProductResource())
-}
-
-// Repository
-interface ProductRepository {
-    suspend fun getProducts(): Either<List<Product>>
-    suspend fun getProduct(id: String): Either<Product>
-}
-
-class ProductRepositoryImpl(
-    private val dataSource: ProductRemoteDataSource
-) : ProductRepository {
-    override suspend fun getProducts(): Either<List<Product>> =
-        dataSource.getProducts()
-}
+> /ui-designer mywidget    # produces blueprint
+> /creating-kmp-feature    # Phase 0.5 detects the blueprint and implements design-aware
 ```
+See [[Design-Pipeline]] for the full design → implement → verify flow.
 
-### UI Layer
+## See Also
 
-```kotlin
-// UiModel
-data class ProductUiModel(
-    val id: String,
-    val name: String,
-    val price: String, // Formatted: "$99.99"
-    val imageUrl: String?
-)
-
-// ViewModel
-class ProductListViewModel(
-    private val repository: ProductRepository
-) : ViewModel() {
-    private val _state = MutableStateFlow<ProductListUiState>(Uninitialized)
-    val state: StateFlow<ProductListUiState> = _state.asStateFlow()
-
-    fun loadProducts() {
-        viewModelScope.launch {
-            setState { Loading }
-            when (val result = repository.getProducts()) {
-                is Success -> setState {
-                    Success(result.data.map { it.toUiModel() })
-                }
-                is Failure -> setState { Failed(result.error) }
-            }
-        }
-    }
-}
-
-// Screen
-@Composable
-fun ProductListScreen(
-    viewModel: ProductListViewModel = koinViewModel(),
-    onProductClick: (String) -> Unit
-) {
-    val state by viewModel.state.collectAsState()
-
-    XScaffold(
-        title = { XText("Products") }
-    ) {
-        when (val currentState = state) {
-            is Uninitialized -> LaunchedEffect(Unit) {
-                viewModel.loadProducts()
-            }
-            is Loading -> XLoadingIndicator()
-            is Success -> ProductList(
-                products = currentState.products,
-                onProductClick = onProductClick
-            )
-            is Failed -> XErrorView(error = currentState.error)
-        }
-    }
-}
-
-// Navigation (routes contain only data, callbacks passed in composable)
-@Serializable
-data object ProductListRoute
-
-@Serializable
-data class ProductDetailRoute(val productId: String)
-```
-
-### Integration
-
-```kotlin
-// DI Module
-class ProductModule : BaseFeature {
-    override fun Module.install() {
-        single<ProductRepository> { ProductRepositoryImpl(get()) }
-        single<ProductRemoteDataSource> { ProductRemoteDataSourceImpl(get()) }
-        viewModel { ProductListViewModel(get()) }
-    }
-}
-
-// initKoin.kt (auto-registered)
-modules(ProductModule().module)
-
-// BaseAppNavHost.kt (auto-wired)
-composable<ProductListRoute> {
-    ProductListScreen(
-        onProductClick = { id -> navController.navigate(ProductDetailRoute(id)) }
-    )
-}
-```
+- [[Modifying-KMP-Feature]] — change an existing feature
+- [[Design-Pipeline]] — design-aware mode and blueprint contract
+- [[Feature-Development-Agents]] — what each agent does
+- [[Hooks-and-Guardrails]] — the marker contract that enables feature edits
+- [[Project-Requirements]] — architecture rules every generated feature follows
 
 ---
 

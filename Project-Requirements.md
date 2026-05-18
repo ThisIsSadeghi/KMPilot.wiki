@@ -1,315 +1,274 @@
 # Project Requirements
 
-Architectural patterns and project structure for KMP features.
+The architectural rules every feature in KMPilot must follow. This is the **enforceable** layer — the `code-reviewer` agent (and the `reinject-on-compact.sh` hook) check these.
 
-**New to KMPilot?** Start with [[Getting-Started]] to understand features and the development workflow.
+**New to KMPilot?** Start with [[Getting-Started]].
 
 ## Directory Structure
 
 ```
-YourProject/
+KMPilot/
 ├── composeApp/
-│   └── src/commonMain/kotlin/{pkg}/
-│       ├── initKoin.kt        # Must contain startKoin
-│       └── BaseAppNavHost.kt  # Must contain NavHost
+│   └── src/commonMain/kotlin/{pkg}/kmpilot/
+│       ├── initKoin.kt          # contains startKoin + feature initializers
+│       └── BaseAppNavHost.kt    # contains the NavHost + calls to NavGraphBuilder extensions
 ├── core/
-│   ├── common/          # Either, UiState, BaseFeature, setState
-│   ├── data/            # ApiClient, network layer
-│   └── designsystem/    # X-components (XTheme, XButton, etc.)
+│   ├── common/                  # Either, UiState, BaseFeature, setState, ErrorModel
+│   ├── data/                    # ApiClient, ErrorConst, network layer
+│   └── designsystem/            # X-components (XTheme, XButton, …)
 └── feature/
-    └── {featurename}/   # Feature modules (lowercase)
-        ├── src/commonMain/kotlin/{pkg}/featurename/
-        │   ├── data/
-        │   │   ├── model/
-        │   │   ├── remote/
-        │   │   └── repository/
-        │   └── presentation/
-        │       ├── model/
-        │       ├── viewmodel/
-        │       ├── ui/
-        │       └── navigation/
-        └── src/commonTest/kotlin/
+    └── {featurename}/           # lowercase, no hyphens/underscores
+        ├── build.gradle.kts
+        └── src/commonMain/kotlin/{pkg}/{featurename}/
+            ├── data/
+            │   ├── model/
+            │   ├── remote/
+            │   ├── datasource/
+            │   └── repository/
+            ├── presentation/
+            │   ├── {Feature}ViewModel.kt    # flat — no viewmodel/ subdir
+            │   ├── {Feature}UiState.kt
+            │   ├── {Feature}UiModel.kt
+            │   ├── ui/
+            │   │   ├── {Feature}Screen.kt   # Screen + ScreenRoot + state routing
+            │   │   └── components/          # self-contained UI units
+            │   └── navigation/
+            └── di/
+                └── {Feature}Modules.kt
 ```
 
-## Required Patterns
+## 10 Critical Rules
 
-### Error Handling with Either<T>
-
-```kotlin
-// ✅ Correct
-suspend fun login(request: LoginRequest): Either<LoginResponse>
-
-// ❌ Wrong
-suspend fun login(request: LoginRequest): LoginResponse
-suspend fun login(request: LoginRequest): Result<LoginResponse>
-```
-
-### UI State with 4 States
+### 1. Interface + Impl
 
 ```kotlin
-// ✅ Correct
-sealed interface LoginUiState : UiState {
-    data object Uninitialized : LoginUiState
-    data object Loading : LoginUiState
-    data class Success(val token: String) : LoginUiState
-    data class Failed(val error: ErrorResponse) : LoginUiState
-}
-
-// ❌ Wrong
-sealed interface LoginUiState {
-    data object Loading : LoginUiState
-    data class Success(val token: String) : LoginUiState
-}
-```
-
-### State Updates with setState
-
-```kotlin
-// ✅ Correct
-fun login(email: String, password: String) {
-    viewModelScope.launch {
-        setState { Loading }
-        val result = repository.login(email, password)
-        when (result) {
-            is Success -> setState { Success(result.data) }
-            is Failure -> setState { Failed(result.error) }
-        }
-    }
-}
-
-// ❌ Wrong
-fun login(email: String, password: String) {
-    _state.value = Loading
-    viewModelScope.launch {
-        val result = repository.login(email, password)
-        _state.value = Success(result)
-    }
-}
-```
-
-### DataSource with Interface + Impl
-
-```kotlin
-// ✅ Correct
+// ✅
 interface ProductRemoteDataSource {
     suspend fun getProducts(): Either<List<Product>>
 }
+class ProductRemoteDataSourceImpl(...) : ProductRemoteDataSource { ... }
 
-class ProductRemoteDataSourceImpl(
-    private val client: ApiClient
-) : ProductRemoteDataSource {
-    override suspend fun getProducts(): Either<List<Product>> =
-        client.get(ProductResource())
-}
+// ❌
+class ProductRemoteDataSource(...) { ... }
+```
 
-// ❌ Wrong
-class ProductRemoteDataSource(
-    private val client: ApiClient
-) {
-    suspend fun getProducts(): Either<List<Product>> =
-        client.get(ProductResource())
+### 2. `Either<T>` for fallible operations — never throw
+
+```kotlin
+// ✅
+suspend fun login(req: LoginRequest): Either<LoginResponse>
+
+// ❌
+suspend fun login(req: LoginRequest): LoginResponse
+suspend fun login(req: LoginRequest): Result<LoginResponse>
+```
+
+### 3. `setState { copy() }`
+
+```kotlin
+// ✅
+_uiState.setState { copy(isLoading = true) }
+
+// ❌
+_uiState.value = _uiState.value.copy(isLoading = true)
+```
+
+### 4. 4 UI States — Uninitialized / Loading / Success / Failed
+
+```kotlin
+// ✅
+sealed interface LoginUiState : UiState {
+    data object Uninitialized : LoginUiState
+    data object Loading       : LoginUiState
+    data class  Success(val token: String) : LoginUiState
+    data class  Failed(val error: ErrorModel) : LoginUiState
 }
 ```
 
-### Repository with Interface + Impl
+### 5. X-components only in features (no Material3)
 
 ```kotlin
-// ✅ Correct
-interface ProductRepository {
-    suspend fun getProducts(): Either<List<Product>>
+// ✅
+XScaffold(title = { XText("Login") }) {
+    XTextField(value = "", onValueChange = {})
+    XButton(onClick = {}, text = "Login")
 }
 
-class ProductRepositoryImpl(
-    private val dataSource: ProductRemoteDataSource
-) : ProductRepository {
-    override suspend fun getProducts(): Either<List<Product>> =
-        dataSource.getProducts()
-}
-
-// ❌ Wrong
-class ProductRepository(
-    private val dataSource: ProductRemoteDataSource
-) {
-    suspend fun getProducts(): Either<List<Product>> =
-        dataSource.getProducts()
+// ❌
+Scaffold(topBar = { TopAppBar(title = { Text("Login") }) }) {
+    TextField(...); Button(...) { Text(...) }
 }
 ```
 
-### X-Components in UI
+`MaterialTheme.colorScheme` and `MaterialTheme.typography` are allowed (XTheme wraps MaterialTheme). Only **component** imports are forbidden.
+
+### 6. `ImmutableList` for collections
 
 ```kotlin
-// ✅ Correct
+// ✅
+data class ProductListUiState(val products: ImmutableList<ProductUiModel>)
+setState { copy(products = products.toImmutableList()) }
+```
+
+### 7. Lowercase package names
+
+```kotlin
+// ✅
+package thisissadeghi.productdetail
+
+// ❌  thisissadeghi.product-detail
+// ❌  thisissadeghi.productDetail
+// ❌  thisissadeghi.product_detail
+```
+
+### 8. DI Pattern — `object … : BaseFeature` with `initialize()`
+
+```kotlin
+object DashboardModules : BaseFeature(DashboardModules::class.simpleName.toString()) {
+    override fun getKoinModules(): List<Module> =
+        listOf(
+            module {
+                singleOf(::DashboardRemoteDataSourceImpl).bind<DashboardRemoteDataSource>()
+                singleOf(::DashboardRepositoryImpl).bind<DashboardRepository>()
+                viewModelOf(::DashboardViewModel)
+            },
+        )
+
+    override fun initialize() { DashboardModules }
+}
+```
+
+Registration in `initKoin.kt`:
+
+```kotlin
+private fun initializeFeatures() {
+    CommonModules.initialize()
+    DataModules.initialize()
+    DashboardModules.initialize()
+    // ... etc.
+}
+```
+
+### 9. No UseCases
+
+ViewModels invoke repositories directly. No `UseCase` / `Interactor` layer.
+
+### 10. Callback parameters in Screens (not `navController`)
+
+```kotlin
+// ✅
 @Composable
-fun LoginScreen() {
-    XScaffold(title = { XText("Login") }) {
-        XTextField(value = "", onValueChange = {})
-        XButton(onClick = {}, text = "Login")
-    }
-}
+fun DashboardScreen(
+    viewModel: DashboardViewModel = koinViewModel(),
+    onActionClick: (String) -> Unit,
+    onBackToDashboard: () -> Unit,
+) { ... }
 
-// ❌ Wrong
+// ❌
 @Composable
-fun LoginScreen() {
-    Scaffold(topBar = { TopAppBar(title = { Text("Login") }) }) {
-        TextField(value = "", onValueChange = {})
-        Button(onClick = {}) { Text("Login") }
-    }
-}
+fun DashboardScreen(navController: NavController) { ... }
 ```
 
-### Type-Safe Navigation
+## 4 Integration Points
+
+Every new feature wires through exactly these 4:
 
 ```kotlin
-// ✅ Correct - Routes contain only data, callbacks are passed in composable
-@Serializable
-data class ProductDetailRoute(val productId: String)
+// 1. settings.gradle.kts
+include(":feature:dashboard")
 
-composable<ProductDetailRoute> { backStackEntry ->
-    val route = backStackEntry.toRoute<ProductDetailRoute>()
-    ProductDetailScreen(
-        productId = route.productId,
-        onBackClick = { navController.popBackStack() }  // Callback passed here
+// 2. composeApp/build.gradle.kts
+dependencies {
+    implementation(project(":feature:dashboard"))
+}
+
+// 3. initKoin.kt
+private fun initializeFeatures() {
+    // ...
+    DashboardModules.initialize()
+}
+
+// 4. BaseAppNavHost.kt
+XNavHost(navController = navController, startDestination = DashboardRoute) {
+    dashboard(
+        onActionClick = { id -> /* ... */ },
+        onBackToDashboard = { navController.popBackStack(DashboardRoute, false) },
     )
 }
+```
 
-// ❌ Wrong - Callbacks in route (not serializable)
+## Navigation Pattern (Type-Safe + Callbacks)
+
+Routes contain only data; callbacks live in the `NavGraphBuilder.{featurename}()` extension:
+
+```kotlin
 @Serializable
-data class ProductDetailRoute(
-    val productId: String,
-    val onBackClick: () -> Unit  // Not allowed!
-)
+data object DashboardRoute
 
-// ❌ Wrong - Non-serializable sealed classes
-sealed class Route {
-    data class ProductDetail(val id: String) : Route()
-}
-```
-
-### Dependency Injection with Koin
-
-```kotlin
-// ✅ Correct
-class ProductModule : BaseFeature {
-    override fun Module.install() {
-        single<ProductRepository> { ProductRepositoryImpl(get()) }
-        single<ProductRemoteDataSource> { ProductRemoteDataSourceImpl(get()) }
-        viewModel { ProductListViewModel(get()) }
-    }
-}
-
-// In initKoin.kt
-modules(ProductModule().module)
-
-// ❌ Wrong
-fun setupProduct() {
-    val dataSource = ProductRemoteDataSourceImpl(apiClient)
-    val repository = ProductRepositoryImpl(dataSource)
-    productViewModel = ProductListViewModel(repository)
-}
-```
-
-### ImmutableList for Collections
-
-```kotlin
-// ✅ Correct
-data class ProductListUiState(
-    val products: ImmutableList<ProductUiModel>
-)
-
-setState {
-    Success(products.toImmutableList())
-}
-
-// ❌ Wrong
-data class ProductListUiState(
-    val products: List<ProductUiModel>
-)
-```
-
-### Serializable Models
-
-```kotlin
-// ✅ Correct
-@Serializable
-data class Product(
-    val id: String,
-    val name: String,
-    val price: Double
-)
-
-// ❌ Wrong
-data class Product(
-    val id: String,
-    val name: String,
-    val price: Double
-)
-```
-
-### Ktor Resources (Type-Safe API Routes)
-
-```kotlin
-// ✅ Correct
-@Resource("/products")
-class ProductResource {
-    @Resource("{id}")
-    data class Id(val parent: ProductResource, val id: String)
-}
-
-// Usage
-val response = client.get(ProductResource())
-val product = client.get(ProductResource.Id(ProductResource(), "123"))
-
-// ❌ Wrong
-val response = client.get("/products")
-val product = client.get("/products/123")
-```
-
----
-
-## Integration Checklist
-
-After feature generation, verify these 4 integration points:
-
-### 1. settings.gradle.kts
-
-```kotlin
-include(":feature:yourfeature")
-```
-
-### 2. composeApp/build.gradle.kts
-
-```kotlin
-dependencies {
-    implementation(projects.feature.yourfeature)
-}
-```
-
-### 3. initKoin.kt
-
-```kotlin
-fun initKoin() {
-    startKoin {
-        modules(
-            YourFeatureModule().module
+fun NavGraphBuilder.dashboard(
+    onActionClick: (String) -> Unit,
+    onBackToDashboard: () -> Unit,
+) {
+    composable<DashboardRoute> {
+        DashboardScreen(
+            viewModel = koinViewModel(),
+            onActionClick = onActionClick,
+            onBackToDashboard = onBackToDashboard,
         )
     }
 }
 ```
 
-### 4. BaseAppNavHost.kt
+`BaseAppNavHost.kt` just calls `dashboard(...)` — never `composable<Route> { ... }` directly.
+
+## Module Dependencies
+
+| A feature depends on | When |
+|----------------------|------|
+| `:core:common` | Always (Either, UiState, setState, ErrorModel) |
+| `:core:designsystem` | Always (X-components) |
+| `:core:data` | Only if using `ApiClient` |
+
+**Features NEVER depend on other features.**
+
+## Ktor Resources (Type-Safe API Routes)
 
 ```kotlin
+// ✅
+@Resource("/products")
+class ProductResource {
+    @Resource("{id}") data class Id(val parent: ProductResource, val id: String)
+}
+val list   = client.get(ProductResource())
+val single = client.get(ProductResource.Id(ProductResource(), "123"))
+
+// ❌
+client.get("/products")
+client.get("/products/123")
+```
+
+## ScreenRoot Pattern
+
+```kotlin
+// Screen — ViewModel wrapper (NOT tested)
 @Composable
-fun BaseAppNavHost(navController: NavHostController) {
-    XNavHost(navController, startDestination = HomeRoute) {
-        composable<YourFeatureRoute> {
-            YourFeatureScreen(
-                onBackClick = { navController.popBackStack() }
-            )
-        }
-    }
+fun FeatureScreen(viewModel: FeatureViewModel, onBackClick: () -> Unit) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    FeatureScreenRoot(uiState, onBackClick, viewModel::retry)
+}
+
+// ScreenRoot — ViewModel-independent (TESTABLE)
+@Composable
+fun FeatureScreenRoot(uiState: UiState, onBackClick: () -> Unit, onRetry: () -> Unit) {
+    // X-components only
 }
 ```
+
+UI tests target `ScreenRoot`. See [[Test-UI]].
+
+## Where to Find the Source of Truth
+
+The single canonical file is `.claude/skills/_shared/patterns.md`. Every skill and agent imports it. This wiki page mirrors that file in a friendlier format — when in doubt, the patterns.md file wins.
 
 ---
 

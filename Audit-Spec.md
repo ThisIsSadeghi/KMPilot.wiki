@@ -1,73 +1,83 @@
 # Audit Spec
 
-Audits, generates, or compares specifications for existing KMP features.
+Audit, generate, or compare specifications for an existing feature.
 
 **Usage:**
 ```bash
-# Generate spec from existing code
-/audit-spec login
-
-# Compare existing spec with implementation (drift detection)
-/audit-spec login --compare
+/audit-spec {featurename}              # generate spec from code
+/audit-spec {featurename} --compare    # detect drift between spec and code
 ```
 
 ## When to Use
 
-| Scenario | Use This? | Instead Use |
+| Scenario | Use this? | Instead use |
 |----------|-----------|-------------|
-| Legacy feature without spec | Yes | - |
-| Check spec-code consistency | Yes (--compare) | - |
-| New feature creation | No | `creating-kmp-feature` skill |
-| Modifying existing feature | No | `modifying-kmp-feature` skill |
+| Legacy feature without spec | Yes | — |
+| Check spec ↔ code consistency | Yes (`--compare`) | — |
+| New feature creation | **No** | `/creating-kmp-feature` (spec is generated as part of the workflow) |
+| Modifying existing feature | **No** | `/modifying-kmp-feature` (it updates the spec via review gate) |
 
-> **Note:** For SDD best practices, specs should be written BEFORE implementation.
-> This command is for auditing existing code or documenting legacy features.
+> **SDD best practice**: specs should be written **before** implementation. `/audit-spec` is for auditing existing code or documenting legacy features.
 
-## Mode 1: Generate Spec (Default)
+## Mode 1 — Generate Spec (default)
 
-1. Analyzes feature implementation in `feature/{name}/`
-2. Extracts models, API contracts, state management, navigation
-3. Checks for existing PRD to preserve rationale/WHY sections
-4. Generates comprehensive specification
-5. Saves to `.claude/docs/{name}/spec.md`
+### Process
 
-### Output Includes
+1. **Validate**: `ls feature/{featurename}/src/commonMain/kotlin/`
+2. **Discover Package**: `grep "namespace" feature/{featurename}/build.gradle.kts`
+3. **Analyze Implementation**:
+   - `data/model/*.kt`
+   - `data/datasource/*.kt`
+   - `data/repository/*.kt`
+   - `presentation/*ViewModel.kt`
+   - `presentation/ui/*Screen.kt`
+   - `presentation/navigation/*.kt`
+   - `di/*Modules.kt`
+4. **Check for PRD** to preserve WHY content (Goals, Non-Goals, Background & Rationale, Design Decisions).
+5. **Generate** `.claude/docs/{featurename}/spec.md` from `_shared/spec-template.md`.
 
-- Metadata with version tracking
-- Goals and Non-Goals (TODO if not from PRD)
-- Background & Rationale (from PRD or TODO)
-- Design Decisions (from PRD or TODO)
-- Data models with field descriptions
-- API endpoints and contracts
-- State management patterns
-- Navigation routes and callbacks
-- Test scenarios
+### Output
 
-## Mode 2: Drift Detection (--compare)
-
-Compares existing spec with current implementation:
-
-```bash
-/audit-spec login --compare
+```
+## Specification Generated
+**Feature:** {featurename}
+**Output:** .claude/docs/{featurename}/spec.md
+**Action:** Review and fill TODO sections
 ```
 
-### Output Includes
+Generated specs have `TODO` markers for any `WHY` section that couldn't be inferred from code.
 
-- Summary of sync status by category
-- Detailed drift findings with file locations
-- Proposed spec updates in diff format
-- Action checklist
+## Mode 2 — Drift Detection (`--compare`)
 
-### Example Drift Report
+```bash
+/audit-spec dashboard --compare
+```
+
+1. Load existing `.claude/docs/{featurename}/spec.md`.
+2. Analyze current implementation (same scan as Mode 1).
+3. Emit a drift report:
 
 ```markdown
-## Spec Drift Report: login
+## Spec Drift Report: {featurename}
+**Spec Version:** {version}
 
 | Category | Status |
 |----------|--------|
-| Data Models | ⚠️ 1 drift |
-| State Management | ✅ In sync |
+| Data Models | ✅ In sync / ⚠️ N drifts |
+| Interfaces | ✅ In sync / ⚠️ N drifts |
+| State Management | ✅ In sync / ⚠️ N drifts |
+| Navigation | ✅ In sync / ⚠️ N drifts |
 
+### Drift Details
+{specific differences with file:line references}
+
+### Proposed Spec Updates
+{diff-format changes to apply}
+```
+
+## Example Drift
+
+```markdown
 ### Data Models Drift
 **File:** `LoginDto.kt:15`
 
@@ -81,38 +91,11 @@ val rememberMe: Boolean
 ```
 ```
 
-## Example Generated Spec
+## Notes
 
-```markdown
-# Login Specification
-
-## Metadata
-| Field | Value |
-|-------|-------|
-| Version | 1.0.0 |
-| Status | Active |
-
-## Purpose
-User authentication with email/password login.
-
-## Goals
-- Enable secure user authentication
-- Support remember me functionality
-
-## Non-Goals
-- Social login (future)
-- Biometric authentication (future)
-
-## Data Models
-- LoginRequest: email, password, rememberMe
-- LoginResponse: token, user
-
-## State Management
-- LoginUiState: Uninitialized | Loading | Success | Failed
-
-## Navigation
-- LoginRoute → onLoginSuccess: () -> Unit
-```
+- Specs should be authored BEFORE implementation when possible.
+- Run `--compare` periodically to detect drift (great for code-review checklists).
+- After modifying a feature, prefer `/modifying-kmp-feature` over `/audit-spec` — modifying-kmp-feature updates the spec atomically with the code through its review gate.
 
 ---
 

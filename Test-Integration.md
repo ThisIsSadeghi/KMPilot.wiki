@@ -1,78 +1,97 @@
 # Test Integration Agent
 
-Generates E2E integration tests (MockEngine → ViewModel).
+Generates end-to-end integration tests: real `ViewModel` + `Repository` + `DataSource`, with only the HTTP layer mocked (`MockEngine`). Catches wiring bugs unit tests miss.
 
-**Spawned by:** [[Feature-Test]] command
-
-## Key Principle
+**Spawned by:** [[Feature-Test]] · **Model:** sonnet · **Color:** red
+**Output path:**
 
 ```
-Real:   ViewModel + Repository + DataSource implementations
-Mocked: Only HTTP layer (MockEngine)
+feature/{name}/src/commonTest/kotlin/{pkg}/{name}/integration/{Feature}IntegrationTest.kt
 ```
 
-This catches wiring bugs that unit tests miss.
+## Two Patterns
 
-## What It Tests
+### Remote DataSource (API-based)
 
-- Full flow happy path (Load → Success)
-- Error recovery (Retry after failure)
-- HTTP error handling (401, 404, 500, 503)
-- Request verification (URL, method, parameters)
-- Empty and edge cases
+```
+Real   : ViewModel + Repository + DataSource implementations
+Mocked : Only the HTTP layer (MockEngine)
+```
 
-## Example Output
+### Local DataSource (in-memory / mock data)
+
+```
+Real   : ViewModel + Repository
+Mocked : LocalDataSource interface (with object: implementations)
+```
+
+The agent picks the right pattern based on the YAML context.
+
+## CRITICAL — Test Dispatcher
+
+Same rule as ViewModel tests: `advanceUntilIdle()` after a coroutine-launching method, never after `setupWithMockEngine`.
+
+```kotlin
+// ❌ WRONG
+setupWithMockEngine { ... }
+advanceUntilIdle()
+
+// ✅ CORRECT
+setupWithMockEngine { ... }
+viewModel.uiModel.test {
+    val initial = awaitItem()
+    advanceUntilIdle()
+    val result = awaitItem()
+}
+
+// ✅ CORRECT
+viewModel.retry()
+advanceUntilIdle()
+```
+
+## Skeleton — Remote Pattern
 
 ```kotlin
 @OptIn(ExperimentalCoroutinesApi::class)
-class LoginIntegrationTest {
+class DashboardIntegrationTest {
+
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var mockEngine: MockEngine
-    private lateinit var viewModel: LoginViewModel
+    private lateinit var viewModel: DashboardViewModel
 
-    @BeforeTest
-    fun setup() {
-        Dispatchers.setMain(testDispatcher)
-    }
-
-    @AfterTest
-    fun teardown() {
-        Dispatchers.resetMain()
-    }
+    @BeforeTest fun setup()    { Dispatchers.setMain(testDispatcher) }
+    @AfterTest  fun teardown() { Dispatchers.resetMain() }
 
     private fun setupWithMockEngine(
-        handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData
+        handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
     ) {
         mockEngine = MockEngine { request -> handler(request) }
         val httpClient = HttpClient(mockEngine) {
-            install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
+            install(ContentNegotiation) {
+                json(Json { ignoreUnknownKeys = true; isLenient = true })
+            }
             install(Resources)
         }
-
-        // Wire REAL implementations
-        val apiClient = ApiClient(httpClient)
-        val dataSource = LoginRemoteDataSourceImpl(apiClient)
-        val repository = LoginRepositoryImpl(dataSource)
-        viewModel = LoginViewModel(repository)
+        val apiClient   = ApiClient(httpClient)
+        val dataSource  = DashboardRemoteDataSourceImpl(apiClient)
+        val repository  = DashboardRepositoryImpl(dataSource)
+        viewModel       = DashboardViewModel(repository)
     }
 
     @Test
-    fun `full flow - login succeeds`() = runTest(testDispatcher) {
-        setupWithMockEngine { request ->
+    fun `full flow - load dashboards succeeds`() = runTest(testDispatcher) {
+        setupWithMockEngine { _ ->
             respond(
-                content = LoginFixtures.validLoginResponseJson,
+                content = DashboardFixtures.validDashboardResponseJson,
                 status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
             )
         }
 
         viewModel.uiModelState.test {
             var current = awaitItem()
-
-            if (current.state is UiState.Loading) {
-                advanceUntilIdle()
-                current = awaitItem()
-            }
+            if (current.state is UiState.Uninitialized) current = awaitItem()
+            if (current.state is UiState.Loading) { advanceUntilIdle(); current = awaitItem() }
 
             assertTrue(current.state is UiState.Success)
             cancelAndIgnoreRemainingEvents()
@@ -82,78 +101,96 @@ class LoginIntegrationTest {
     @Test
     fun `full flow - retry after failure succeeds`() = runTest(testDispatcher) {
         var requestCount = 0
-        setupWithMockEngine { request ->
+        setupWithMockEngine { _ ->
             requestCount++
             if (requestCount == 1) {
-                respond(
-                    content = LoginFixtures.error503Json,
-                    status = HttpStatusCode.ServiceUnavailable,
-                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
-                )
+                respond(DashboardFixtures.error503Json, HttpStatusCode.ServiceUnavailable, headers = jsonHeaders())
             } else {
-                respond(
-                    content = LoginFixtures.validLoginResponseJson,
-                    status = HttpStatusCode.OK,
-                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
-                )
+                respond(DashboardFixtures.validDashboardResponseJson, HttpStatusCode.OK, headers = jsonHeaders())
             }
         }
 
         viewModel.uiModelState.test {
-            // Wait for initial failure
             var current = awaitItem()
-            while (current.state !is UiState.Failed) {
-                advanceUntilIdle()
-                current = awaitItem()
-            }
+            while (current.state !is UiState.Failed) { advanceUntilIdle(); current = awaitItem() }
 
-            // Retry
             viewModel.retry()
             advanceUntilIdle()
+            while (current.state !is UiState.Success) current = awaitItem()
 
-            // Wait for success
-            while (current.state !is UiState.Success) {
-                current = awaitItem()
-            }
-
-            assertTrue(current.state is UiState.Success)
             assertEquals(2, requestCount)
-
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
-    fun `full flow - handles unauthorized error`() = runTest(testDispatcher) {
-        setupWithMockEngine { request ->
-            respond(
-                content = LoginFixtures.error401Json,
-                status = HttpStatusCode.Unauthorized,
-                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
-            )
-        }
-
-        viewModel.uiModelState.test {
-            skipItems(1)
-            advanceUntilIdle()
-
-            val failed = awaitItem()
-            assertTrue(failed.state is UiState.Failed)
-
-            // HTTP 401 always maps to ErrorConst.Unauthorized
-            val error = (failed.state as UiState.Failed).error as ErrorModel.MessageCode
-            assertEquals("You must login", error.message)
-            assertEquals(1001, error.code)
-
             cancelAndIgnoreRemainingEvents()
         }
     }
 }
 ```
 
-## Critical: Test Dispatcher Usage
+## Skeleton — Local Pattern
 
-Same as ViewModel tests - `advanceUntilIdle()` must be called immediately after method calls, NOT after ViewModel creation.
+```kotlin
+private fun setupWithMockDataSource(dataSource: DashboardLocalDataSource) {
+    val repository = DashboardRepositoryImpl(dataSource)
+    viewModel = DashboardViewModel(repository)
+}
+
+@Test
+fun `full flow - load items succeeds`() = runTest(testDispatcher) {
+    val mockItems = DashboardFixtures.createDashboardList()
+    val mockDataSource = object : DashboardLocalDataSource {
+        override suspend fun getDashboards(): List<Dashboard> = mockItems
+    }
+    setupWithMockDataSource(mockDataSource)
+
+    viewModel.uiModelState.test {
+        skipItems(1)
+        advanceUntilIdle()
+        val current = awaitItem()
+        assertTrue(current.state is UiState.Success)
+        cancelAndIgnoreRemainingEvents()
+    }
+}
+
+@Test
+fun `full flow - handles runtime exception`() = runTest(testDispatcher) {
+    val mockDataSource = object : DashboardLocalDataSource {
+        override suspend fun getDashboards(): List<Dashboard> {
+            throw RuntimeException("Test error")
+        }
+    }
+    setupWithMockDataSource(mockDataSource)
+
+    viewModel.uiModelState.test {
+        skipItems(1)
+        advanceUntilIdle()
+        val failed = awaitItem()
+        assertTrue(failed.state is UiState.Failed)
+        val error = (failed.state as UiState.Failed).error as ErrorModel.Exception
+        assertEquals("Test error", error.exception.message)
+        cancelAndIgnoreRemainingEvents()
+    }
+}
+```
+
+## Checklist
+
+- **Happy path:** single entity, list, mapped fields work E2E
+- **HTTP errors (remote):** 400, 401, 403, 404, 500, 503 each → `Failed`
+- **Network errors (remote):** timeout, refused → `Failed`
+- **Parsing (remote):** malformed → `Failed`
+- **Runtime errors (local):** `RuntimeException`, `NPE`, `IllegalStateException`
+- **Retry:** error → retry → success, multiple retries, request count verified
+- **Auth (remote):** Authorization header with Bearer, 401 triggers auth error
+- **Request verification (remote):** URL, method, query params, body
+- **Empty / edge cases:** empty list → empty state, null optionals, large response
+- **User actions:** delete, update, create, item selection
+- **Concurrency:** rapid requests / retries handled correctly
+
+## Verify
+
+```bash
+./gradlew :feature:{featurename}:cleanDesktopTest \
+          :feature:{featurename}:desktopTest --tests "*IntegrationTest"
+```
 
 ---
 

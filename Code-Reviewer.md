@@ -2,78 +2,107 @@
 
 Reviews feature implementations against architecture rules and spec compliance.
 
-**Invoked via:** `/feature-review {featurename}` command
+**Invoked via:** `/feature-review {featurename}`
+**Model:** `sonnet` · **Color:** red · **Allowed tools:** Read, Grep, Glob, Write
 
 ```bash
-/feature-review login
+/feature-review dashboard
 ```
 
-## What It Validates
+## Workflow
 
-### Spec Compliance (if spec.md exists)
-- Data models match spec definitions
-- Interfaces match spec contracts
-- State management matches spec structure
-- Navigation matches spec routes/callbacks
-- Reports drift between spec and implementation
+### Phase 1 — Context Loading (parallel)
+```
+Glob: feature/{featurename}/**/*.kt
+Read: .claude/docs/{featurename}/spec.md (if exists)
+```
 
-### 10 Critical Rules
+If the feature isn't found → error and stop.
+If the spec is missing → continue and note in the review, recommend `/audit-spec {featurename}`.
 
-| # | Rule | Check |
-|---|------|-------|
-| 1 | Interface + Impl | DataSource and Repository have interface + implementation pairs |
-| 2 | Either<T> | All fallible operations return `Either<T>` |
-| 3 | setState | Uses `setState { }` for state updates (never direct assignment) |
-| 4 | 4 UI States | Handles Uninitialized/Loading/Success/Failed states |
-| 5 | X-Components | Uses X-components from `:core:designsystem` (NOT Material3) |
-| 6 | ImmutableList | Collections use `.toImmutableList()` |
-| 7 | Lowercase packages | Package names lowercase, no hyphens or underscores |
-| 8 | @Serializable | All data models have `@Serializable` annotation |
-| 9 | Type-Safe Routes | Navigation routes are `@Serializable` data classes |
-| 10 | Callback params | Screens take callback parameters, not navController |
+### Phase 2 — Architecture Rules (grep-first)
 
-### 4 Integration Points
+| # | Rule | Check pattern |
+|---|------|---------------|
+| 1 | Interface + Impl | `Glob datasource/*.kt` → expect 2+ files |
+| 2 | Either<T> | `Grep suspend fun.*:.*Either<` |
+| 3 | setState | `Grep _state\.value\s*=` → 0; `Grep setState\s*\{` → 1+ |
+| 4 | 4 UI States | Read Screen, verify Uninitialized/Loading/Success/Failed |
+| 5 | X-Components | `Grep` Material3 component imports → 0 |
+| 6 | ImmutableList | `Grep toImmutableList()` in UiModel |
+| 7 | Lowercase packages | `Grep package.*{featurename}` all lowercase |
+| 8 | DI Binding | `Grep singleOf.*bind<` in Modules.kt |
+| 9 | No UseCases | `Grep UseCase` → 0 |
+| 10 | Callbacks | Read Screen params → no `navController` |
 
-| # | Point | File |
-|---|-------|------|
-| 1 | Module include | settings.gradle.kts |
-| 2 | Dependency | composeApp/build.gradle.kts |
-| 3 | DI init | initKoin.kt |
-| 4 | Navigation | BaseAppNavHost.kt |
+### Phase 3 — Integration Points (parallel grep)
+
+| # | File | Pattern |
+|---|------|---------|
+| 1 | `settings.gradle.kts` | `include.*:feature:{featurename}` |
+| 2 | `composeApp/build.gradle.kts` | `implementation.*:feature:{featurename}` |
+| 3 | `initKoin.kt` | `{Feature}Modules.initialize()` |
+| 4 | `BaseAppNavHost.kt` | `{featurename}(` |
+
+### Phase 4 — Spec Compliance (if spec exists)
+
+Compares implementation against `spec.md`:
+
+- Data models — spec vs `model/*.kt`
+- Interfaces — spec methods vs actual
+- State — spec `UiState` vs actual
+- Navigation — spec callbacks vs actual
 
 ## Output Files
 
-- `.claude/docs/{feature}/review.md` - Detailed findings
-- `.claude/docs/{feature}/fixes.md` - Specific code fixes
+### `.claude/docs/{featurename}/review.md`
 
-## Example Output
+```markdown
+# Code Review: {Feature}
+**Date**: {date} | **Spec**: {version or missing}
 
+## Summary
+✅ Passed: X/Y | ⚠️ Warnings: N | ❌ Critical: M
+**Status**: PASS / PASS WITH WARNINGS / FAIL
+
+## Spec Compliance
+| Section | Status | Details |
+|---------|--------|---------|
+| Data Models | ✅ / ⚠️ | ... |
+| Interfaces | ✅ / ⚠️ | ... |
+| State | ✅ / ⚠️ | ... |
+| Navigation | ✅ / ⚠️ | ... |
+
+## Rules (1-10)
+### ✅ / ❌ Rule N: {Name}
+**Files:** path:line
+**Findings:** ...
+
+## Integration (1-4)
+### ✅ / ❌ Point N: {Name}
+**Found:** YES / NO (line)
+
+## Recommendations
+### Critical (P1)
+1. {issue} → {fix} @ file:line
+
+### Warnings (P2)
+1. {issue} → {fix} @ file:line
 ```
-Reviewing feature: login
 
-✓ Data Layer
-  ✓ LoginRemoteDataSource: Interface + Impl found
-  ✓ LoginRepository: Interface + Impl found
-  ✓ Either<T> used for all suspend functions
+### `.claude/docs/{featurename}/fixes.md`
 
-✓ UI Layer
-  ✓ LoginUiState: All 4 states present
-  ✓ LoginViewModel: Uses setState { }
-  ✓ LoginScreen: Uses X-components
+Concrete code fixes with `file:line`, current code block, fixed code block, and explanation. Designed to be paste-ready.
 
-✓ Integration
-  ✓ settings.gradle.kts: Module included
-  ✓ initKoin.kt: DI module registered
-  ✓ BaseAppNavHost.kt: Navigation wired
+## Efficiency Rules
 
-⚠ Issues Found:
-  ⚠ LoginScreen.kt:45 - Using Material3 Button instead of XButton
-
-Status: PASS WITH WARNINGS
-```
+- Grep first; Read only when needed.
+- Parallel calls for independent checks.
+- Always include `file:line` references.
+- Critical vs style distinction made explicit.
 
 ---
 
-See also: [[Feature-Review]]
+See also: [[Feature-Review]] · [[Audit-Spec]]
 
-Back to [[Agents]]
+Back to [[Code-Quality-Agents]] | [[Agents]]

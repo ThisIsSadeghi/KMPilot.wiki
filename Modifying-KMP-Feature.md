@@ -1,108 +1,158 @@
 # Modifying KMP Feature Skill
 
-**Auto-activates when:** User mentions "change feature", "modify feature", "update feature", "add to feature", "fix feature", "refactor feature"
+Apply changes to an existing feature using a **spec-first** workflow with a mandatory user-approval gate on the proposed spec diff before any code change.
 
-## Spec-First Modification Workflow
+**Invocation:**
+```bash
+/modifying-kmp-feature
+```
+**Auto-activates when** the user says "change", "modify", "update", "fix", "add to" a feature.
+
+**Architecture reference:** `.claude/skills/_shared/patterns.md`
+
+## Workflow
 
 ```
-User Request: "modify {feature} to..."
-    ↓
-[0] Parse → Extract feature name, validate exists
-    ↓
-[1] Spec Check → Load .claude/docs/{name}/spec.md (or generate via /audit-spec)
-    ↓
-[2] Understand → Read spec (architecture, state, navigation)
-    ↓
-[3] Plan → Determine affected layers (data/ui/integration)
-    ↓
-[4] Draft Spec Changes → Propose updates to spec sections
-    ↓
-[5] Review Gate → USER APPROVES spec changes before coding (MANDATORY)
-    ↓
-[6] Implement → Apply changes following patterns
-    ↓
-[7] Validate → Build + Format
-    ↓
-[8] Update Spec → Apply approved changes + changelog
-    ↓
-✅ Done
+Parse → Spec Check → Design Artifact Detection → Understand → Plan →
+Draft Spec → [USER APPROVES] → Activate marker → Implement → Validate →
+Update Spec → Remove marker → Done
 ```
 
-## Review Gate (Step 5) - MANDATORY
+### 1. Parse feature name
 
-**This step is required and cannot be skipped.**
+Extracted from the request: "add sorting to productlist" → `productlist`. Validated against `feature/{featurename}/src/commonMain/kotlin/`.
 
-The skill presents proposed spec changes in diff format:
+### 2. Spec check
+
+Loads `.claude/docs/{featurename}/spec.md`.
+
+If the spec is **missing**, the skill **stops** and tells you:
+
+```
+No spec found for '{featurename}'. Please run /audit-spec {featurename} first
+to generate one, then re-invoke /modifying-kmp-feature.
+```
+
+The skill does **not** auto-invoke `/audit-spec` — you control the pipeline.
+
+### 2.5. Design Artifact Detection
+
+Same logic as `/creating-kmp-feature` Phase 0.5. If a blueprint exists and `blueprintConsumed == false`, enters **design-aware mode**. See [[Design-Pipeline]].
+
+### 3. Understand
+
+Reads the spec's Requirements, Architecture, State Management, and Navigation sections.
+
+### 4. Plan
+
+Determines which layers are affected (data, UI, integration). Loads layer-specific architecture references on demand. In design-aware mode, plans XTheme updates first (from the blueprint's Color Audit) and reads the blueprint's Component Tree.
+
+### 5. Draft spec changes
+
+Proposes updates in **diff format**:
 
 ```markdown
-## Spec Change Review: {featurename}
+## Proposed Spec Changes: {featurename}
+**Current Version:** X.Y.Z → **Proposed:** X.Y+1.Z
 
-**Requested modification:** "{user's original request}"
-
-### Proposed Spec Updates
-
-| Section | Change Type | Description |
-|---------|-------------|-------------|
-| 3.1 Requirements | Addition | Added FR-X.Y for {capability} |
-| 6.2 State | Modification | Added {NewState} to UiState |
-| 7.1 Test Scenarios | Addition | Added scenario for {behavior} |
-
-### Proposed Changelog Entry
-- {YYYY-MM-DD} - {Brief description of change}
-
-**Please review the proposed spec changes above.**
-
-- [ ] **Approve** - Proceed with implementation
-- [ ] **Modify** - Request changes (please specify)
-- [ ] **Reject** - Do not proceed
+### Section N: {Name}
+```diff
+  existing content
++ added content
+- removed content
+```
+### Rationale
+{why these changes are needed}
 ```
 
-### Why This Gate Matters
+### 6. Review Gate (REQUIRED)
 
-- **Prevents scope creep** - User sees exactly what will change
-- **Maintains spec authority** - Spec updated intentionally, not as afterthought
-- **Enables rollback** - If implementation fails, spec wasn't yet changed
-- **Documents decisions** - User explicitly approved the contract change
+The user **must** choose one of:
 
-## Examples
+- **Approve** — proceed with implementation
+- **Modify** — request changes to the proposed spec
+- **Reject** — abort
 
-### Add Functionality
+This step is never skipped. Approving the spec *before* code change means:
+
+- No scope creep — the user sees exactly what will change.
+- Spec authority is maintained — the spec is updated intentionally, not as an afterthought.
+- Failed implementations don't leave a partially-updated spec behind.
+
+### 7. Implement
+
+The skill activates the hook marker (`touch /tmp/.claude-kmpilot-skill-active`) and applies the changes following the patterns in `_shared/patterns.md`. For UI changes, the component-mapping reference from `using-design-system` is loaded.
+
+**Design-aware branch.** Implements in this order:
+
+1. **XTheme update** — adds every missing M3 role from the blueprint's Pre-Implementation Contract to **both** `XLightColors` and `XDarkColors` in `XTheme.kt`. Verifies `./gradlew :core:designsystem:assembleAndroidMain`.
+2. **X-Component Constraint Check** — collects the unique set of design system source files the blueprint needs (one file may define many composables: e.g. `XButton.kt` defines `XButton`, `XOutlinedButton`, `XIconButton`, `XTextIconButton`, `XOutlinedIconButton`). Reads each file in full and catalogs **every composable** defined in it. For each composable extracts:
+   - `defaultMinSize` constraints
+   - Default parameter values that differ from blueprint intent (e.g. `XIconButton` defaults to a visible `surface` background)
+   - Hardcoded internal padding that overrides `contentPadding`
+   - Internal `Modifier.then(...)` calls the caller cannot override
+
+   Decides each conflict's resolution **before writing code**: override via modifier, override via parameter, or accept as architectural limitation.
+
+3. **Component implementation** — implements UI from the blueprint's Component Tree using design screenshots only as visual cross-reference.
+4. **Post-Implementation Checklist** — walks every item in the blueprint's Post-Implementation Checklist before declaring done.
+
+### 8. Validate build
+
 ```bash
-> Add sorting by price and date to the product list feature
+./gradlew :feature:{featurename}:assembleAndroidMain
+./gradlew :feature:{featurename}:ktlintFormat
 ```
-Changes: ProductListViewModel (add sort state), ProductListScreen (add sort UI)
 
-### Refactor
-```bash
-> Refactor the login screen to use a stepper for multi-step authentication
-```
-Changes: LoginUiState (add step state), LoginScreen (add stepper UI)
+### 9. Update specification
 
-### Fix Issues
-```bash
-> Fix the loading state not showing in the profile feature
-```
-Changes: ProfileViewModel (fix state transition), ProfileScreen (verify loading UI)
-
-### Add New Screen
-```bash
-> Add a forgot password screen to the login feature
-```
-Changes: Add ForgotPasswordScreen, update navigation, add ViewModel
-
-## Spec Changelog Entry
+Apply the **approved** spec changes (don't regenerate from scratch). Add a changelog entry:
 
 ```markdown
 ## Last Updated
-
-2025-01-05 - Added sorting by price and date
-- ProductListUiState: Added sortBy field
-- ProductListViewModel: Added setSortOrder function
-- ProductListScreen: Added sort dropdown menu
-
-2025-01-03 - Initial implementation
-- Created product list with search and filters
+- {YYYY-MM-DD} - {brief description}
 ```
+
+Version bump: **patch** (X.Y.Z+1) for fixes, **minor** (X.Y+1.0) for new functionality.
+
+In design-aware mode also:
+
+- Add a UI Design section to the spec referencing the blueprint and screenshots
+- Set `features[featurename].blueprintConsumed = true` in `stitch-project.json`
+
+Remove the hook marker:
+
+```bash
+rm -f /tmp/.claude-kmpilot-skill-active
+```
+
+## Completion Checklist
+
+- [ ] Spec changes drafted and USER APPROVED
+- [ ] Build passes
+- [ ] Code formatted (ktlint)
+- [ ] Spec updated with approved changes
+- [ ] Changelog entry added
+- [ ] Version bumped
+- [ ] (Design-aware) `blueprintConsumed` set to `true` in `stitch-project.json`
+
+## Examples
+
+```bash
+> Add pagination to the product list feature
+> Refactor the login screen to use a stepper for multi-step authentication
+> Fix the loading state not showing in the profile feature
+> Add a forgot password screen to the login feature
+```
+
+Each goes through the same spec-first gate before any code changes.
+
+## See Also
+
+- [[Creating-KMP-Feature]] — for new features
+- [[Audit-Spec]] — generate a spec for a feature that doesn't have one yet
+- [[Design-Pipeline]] — design-aware branch and blueprint contract
+- [[Hooks-and-Guardrails]] — why direct `feature/` edits are blocked
 
 ---
 

@@ -8,6 +8,8 @@
 - [[Skills|Skills]]
   - [[Creating-KMP-Feature|Creating KMP Feature]]
   - [[Modifying-KMP-Feature|Modifying KMP Feature]]
+  - [[UI-Designer|UI Designer]]
+  - [[Verify-UI|Verify UI]]
   - [[Using-Design-System|Using Design System]]
   - [[Bridging-Swift-Kotlin|Bridging Swift-Kotlin]]
 
@@ -32,6 +34,9 @@
   - [[Features-Health|Features Health]]
   - [[Audit-Spec|Audit Spec]]
   - [[Coverage|Coverage]]
+
+- [[Design-Pipeline|Design Pipeline]]
+- [[Hooks-and-Guardrails|Hooks & Guardrails]]
 
 - [[Workflows|Workflows]]
   - [[Complete-Feature-Creation|Complete Feature Creation]]

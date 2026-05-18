@@ -1,144 +1,93 @@
 # Using Design System Skill
 
-**Auto-activates when:** Working in `feature/*/ui/` directories, creating Composables, mentions "UI", "screen", "component"
+Ensures feature UI code uses **X-components** from `:core:designsystem` instead of Material3. Auto-activates whenever Claude is editing a `Composable` in a feature module or the user mentions UI/screens/components.
 
-## Design System Enforcement
+**Not user-invocable** — it can't be triggered with a slash command. It enables itself based on context. The metadata declares `user-invocable: false`.
 
-Ensures X-components are used instead of Material3, preventing design drift.
+**Architecture reference:** `.claude/skills/_shared/patterns.md`
 
-## Component Mappings
+## Core Rule
 
-```kotlin
-// ❌ Material3          // ✅ X-Components
-Scaffold           →     XScaffold
-Button             →     XButton
-OutlinedButton     →     XOutlinedButton
-TextButton         →     XTextButton
-Text               →     XText
-TextField          →     XTextField
-OutlinedTextField  →     XOutlinedTextField
-Card               →     XCard
-Icon               →     XIcon
-IconButton         →     XIconButton
-Switch             →     XSwitch
-Checkbox           →     XCheckbox
-RadioButton        →     XRadioButton
-Divider            →     XDivider
-CircularProgressIndicator → XLoadingIndicator
-```
+**X-components ONLY in features. NO Material3 components.**
 
-## Examples
+## Common Replacements
 
-### Creating a Login Form
-```bash
-> Create a login form with email, password, and submit button
-```
+| Material3 | X-component |
+|-----------|-------------|
+| `Button` | `XButton` (plus 7 variants: `XOutlinedButton`, `XIconButton`, `XTextButton`, `XTextIconButton`, `XOutlinedIconButton`, …) |
+| `TextField` | `XTextField` |
+| `Text` | `XText` |
+| `Scaffold` | `XScaffold` |
+| `CircularProgressIndicator` | `XCircularProgressIndicator` |
+| `coil3.compose.AsyncImage` | `AsyncImage` from `:core:designsystem` |
 
-AI generates:
-```kotlin
-@Composable
-fun LoginForm(
-    email: String,
-    password: String,
-    onEmailChange: (String) -> Unit,
-    onPasswordChange: (String) -> Unit,
-    onSubmit: () -> Unit
-) {
-    Column {
-        XTextField(
-            value = email,
-            onValueChange = onEmailChange,
-            label = { XText("Email") }
-        )
+Full mappings live at `.claude/skills/using-design-system/references/component-mappings.md` and usage examples at `references/usage-examples.md`.
 
-        XTextField(
-            value = password,
-            onValueChange = onPasswordChange,
-            label = { XText("Password") },
-            visualTransformation = PasswordVisualTransformation()
-        )
+## Key Rules
 
-        XButton(
-            onClick = onSubmit,
-            text = "Login"
-        )
-    }
-}
-```
+1. **Imports** — `import {CORE_DESIGNSYSTEM_PKG}.*`; avoid Material3 in features.
+2. **4-State UI pattern** — Uninitialized → Loading → Success → Failed (mandatory).
+3. **Theme** — never wrap screens in `XTheme` (app-level only); use `XScaffold`.
+4. **Navigation** — use `XNavHost` (pre-configured animations).
+5. **ScreenRoot Pattern** — `{Feature}Screen` + `{Feature}ScreenRoot` pair required.
 
-### Creating a Product Card
-```bash
-> Create a product card component with image, title, price, and add to cart button
-```
+## Allowed Exceptions
 
-AI generates using XCard, XText, XButton (not Material3 components)
+Material3 is allowed only in:
 
-## Theme Usage
+- `:core:designsystem` module (for building wrappers)
+- `MaterialTheme.colorScheme` / `MaterialTheme.typography` (accessing theme values — `XTheme` wraps `MaterialTheme`)
+- Compose Foundation primitives (`Row`, `Column`, `Box`, `Spacer`)
 
-```kotlin
-// ✅ Correct (in feature modules)
-XScaffold {
-    // Feature content - NO theme wrapper needed
-}
+## Design-Aware Mode
 
-// ❌ Wrong (in feature modules)
-XTheme {  // XTheme is app-level only!
-    XScaffold { }
-}
-
-// ❌ Wrong
-MaterialTheme {
-    Scaffold { }
-}
-```
-
-**Note:** `XTheme` is applied at the App level (`composeApp`). Feature modules should NOT wrap their screens in `XTheme`.
+When a Stitch design blueprint exists for the feature (`.claude/docs/{featurename}/designs/{featurename}_blueprint.md` with `blueprintConsumed == false` in `stitch-project.json`), the implementation skill (`/creating-kmp-feature` or `/modifying-kmp-feature`) uses the blueprint's Component Tree as the source of truth. This skill's component-mapping reference is loaded when needed for translation. See [[Design-Pipeline]].
 
 ## ScreenRoot Pattern
 
-**All screens must follow the ScreenRoot pattern:**
+Every screen comes in a pair:
 
 ```kotlin
-// {Feature}Screen - ViewModel wrapper, collects state
+// Screen — ViewModel wrapper (NOT tested directly)
 @Composable
-fun ProductListScreen(
-    viewModel: ProductListViewModel = koinViewModel(),
-    onProductClick: (String) -> Unit,
-    onBackClick: () -> Unit
-) {
-    val state by viewModel.state.collectAsState()
-    ProductListScreenRoot(
-        uiState = state,
-        onProductClick = onProductClick,
+fun FeatureScreen(viewModel: FeatureViewModel, onBackClick: () -> Unit) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    FeatureScreenRoot(
+        uiState = uiState,
         onBackClick = onBackClick,
-        onRetry = viewModel::loadProducts
+        onRetry = viewModel::retry,
     )
 }
 
-// {Feature}ScreenRoot - ViewModel-independent, takes UiState + callbacks (TESTABLE)
+// ScreenRoot — ViewModel-independent (TESTABLE)
 @Composable
-fun ProductListScreenRoot(
-    uiState: ProductListUiState,
-    onProductClick: (String) -> Unit,
+fun FeatureScreenRoot(
+    uiState: FeatureUiModel,
     onBackClick: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
 ) {
-    // UI implementation
+    // All UI implementation here, X-components only
 }
 ```
 
-**Key benefits:**
-- ScreenRoot is testable without ViewModel mocking
-- Clear separation of concerns
-- UI tests target ScreenRoot with fixture-based UiState
+UI tests target `ScreenRoot`, not `Screen`. See [[Test-UI]].
 
-## Spec Cross-Reference
+## Validation Checklist
 
-When spec exists at `.claude/docs/{feature}/spec.md`:
-- Validates 4-state pattern matches spec's State Management section
-- Ensures UI flows match spec's Navigation section
-- Verifies all documented callbacks exist in ScreenRoot
-- Reports drift if UI implementation differs from spec
+- [ ] No Material3 component imports in feature files
+- [ ] All buttons use `XButton` variants
+- [ ] All text uses `XText`
+- [ ] Screen wrapped in `XScaffold` (NOT `XTheme`)
+- [ ] `XTopAppBar` from `{CORE_DESIGNSYSTEM_PKG}.toolbar`
+- [ ] `AsyncImage` uses `url` parameter (not `model`)
+- [ ] 4-state pattern implemented
+- [ ] ScreenRoot pattern: `Screen` + `ScreenRoot` pair exists
+
+## See Also
+
+- [[UI-Layer-Agent]] — uses this skill's mappings during generation
+- [[Verify-UI]] — audits the result, including X-components compliance
+- [[Project-Requirements]] — full architecture rules
 
 ---
 

@@ -1,24 +1,23 @@
 # Getting Started with KMPilot
 
-**Build complete features by just describing them.** This guide shows you how.
+**Build complete features by describing them.** This guide shows you how to talk to Claude Code in KMPilot, what gets generated, and how the design pipeline and guardrails fit together.
 
 ---
 
 ## Table of Contents
 
 - [What You'll Learn](#what-youll-learn)
-- [Understanding "Features" in KMPilot](#understanding-features-in-kmpilot)
-- [Claude Code: AI-Powered Development](#claude-code-ai-powered-development-in-your-terminal)
-- [Three Tools You Need to Know](#three-tools-you-need-to-know)
-  - [Skills → Specialized Workflows](#1-skills--specialized-workflows)
-  - [Agents → Specialized AI Workers](#2-agents-sub-agents--specialized-ai-workers)
-  - [Commands → Direct Operations](#3-commands--direct-operations)
-- [Guardrails](#guardrails)
+- [Features in KMPilot](#features-in-kmpilot)
+- [Claude Code: AI-Powered Development](#claude-code-ai-powered-development)
+- [Four Tools You Need to Know](#four-tools-you-need-to-know)
+  - [Skills → workflows](#1-skills--workflows)
+  - [Sub-Agents → specialists](#2-sub-agents--specialists)
+  - [Commands → direct utilities](#3-commands--direct-utilities)
+  - [Hooks → silent guardrails](#4-hooks--silent-guardrails)
+- [The Design Pipeline](#the-design-pipeline)
 - [See It In Action](#see-it-in-action)
 - [Your First 5 Minutes](#your-first-5-minutes)
 - [Write Requests That Work](#write-requests-that-work)
-- [The Formula](#the-formula)
-- [What You'll See](#what-youll-see)
 - [When Things Break](#when-things-break)
 - [Why This Works](#why-this-works)
 - [What's Next?](#whats-next)
@@ -27,63 +26,53 @@
 
 ## What You'll Learn
 
-In 10 minutes, you'll understand how to:
-- Talk to an AI and get working features
-- Build data layers, UI screens, and navigation without manual coding
-- Turn "Create a book library feature" into production-ready code
+In about 15 minutes you'll understand:
 
-Let's dive in.
+- How to ask Claude Code for a feature and get one that compiles
+- The 4 things to know in this project: **skills**, **sub-agents**, **commands**, **hooks**
+- How design, implementation, and verification stay in sync via the **blueprint contract**
+- Why direct edits to `feature/` files are blocked — and how to do them properly
 
 ---
 
-## Understanding "Features" in KMPilot
+## Features in KMPilot
 
-In KMPilot, a **feature** is a self-contained, isolated module representing a complete piece of functionality in your application. Each feature follows Clean Architecture principles and includes everything needed to work independently.
-
-### Feature Structure
+A **feature** is a self-contained, isolated module with its own data, presentation, and DI layers. The example feature in the repo today is `dashboard`. Other features (`receive`, `send`) ship in the project for reference.
 
 ```
 feature/{featurename}/
-├── data/                    # Data Layer
-│   ├── model/              # Network models (@Serializable)
-│   ├── remote/             # DataSource (API calls)
-│   └── repository/         # Repository (business logic)
-│
-└── presentation/           # UI Layer
-    ├── model/              # UI models (presentation layer)
-    ├── viewmodel/          # ViewModels (state management)
-    ├── ui/                 # Composable screens
-    └── navigation/         # Type-safe navigation routes
+├── data/                    # Data layer
+│   ├── model/              # @Serializable DTOs
+│   ├── remote/             # Ktor Resources
+│   ├── datasource/         # Interface + Impl
+│   └── repository/         # Interface + Impl
+├── presentation/           # UI layer
+│   ├── {Feature}UiState.kt
+│   ├── {Feature}UiModel.kt
+│   ├── {Feature}ViewModel.kt
+│   ├── ui/
+│   │   ├── {Feature}Screen.kt    # Screen + ScreenRoot + state routing
+│   │   └── components/           # self-contained UI units
+│   └── navigation/
+└── di/
+    └── {Feature}Modules.kt       # object : BaseFeature
 ```
 
-### Key Characteristics
+### Characteristics
 
-**Self-Contained**: Each feature is a separate Gradle module with its own build configuration and dependencies.
+- **Self-contained** — a Gradle module with its own deps.
+- **Independent** — only depends on `:core:common`, `:core:designsystem`, and (optionally) `:core:data`.
+- **Complete** — data, presentation, navigation, DI — works in isolation.
+- **Testable** — `commonTest` has fixtures, datasource, repository, viewmodel, UI, and integration tests; UI tests target `ScreenRoot`.
 
-**Independent**: Features don't depend on other features. They only depend on shared core modules (`:core:common`, `:core:designsystem`, `:core:data`).
-
-**Complete**: Includes all layers—data, domain logic, presentation, and navigation—making it fully functional in isolation.
-
-**Testable**: Full test coverage with unit tests for each layer and integration tests for the complete flow.
-
-### Feature Examples
-
-- **UI-Only Feature**: Settings screen with local state management (no API integration)
-- **Standard Feature**: Product catalog with API calls, list screen, detail screen, and navigation
-- **Complex Feature**: Authentication system with login, registration, password reset, OAuth support, and token management
-
-This modular architecture ensures your codebase remains organized and maintainable as it grows.
+See [[Project-Requirements]] for the full rules.
 
 ---
 
-## Claude Code: AI-Powered Development in Your Terminal
-
-Claude Code is an agentic coding tool that transforms natural language descriptions into production-ready features.
-
-### Usage
+## Claude Code: AI-Powered Development
 
 ```bash
-cd your-project
+cd /Users/you/path/to/KMPilot
 claude
 ```
 
@@ -91,181 +80,122 @@ claude
 > Create a favorites feature with a list screen and empty state
 ```
 
-Claude generates complete implementations including data models, API integration, UI screens, navigation, tests, and documentation.
+Claude generates complete implementations: data models, API integration, UI screens, navigation, DI, tests, and documentation.
 
-### Core Capabilities
-
-**Pattern Recognition**: Analyzes your existing codebase to learn and replicate your architectural patterns, naming conventions, and coding style.
-
-**Autonomous Implementation**: Builds multi-layer features end-to-end—from data models to UI components—without manual scaffolding.
-
-**Continuous Validation**: Compiles and tests generated code to ensure integration compatibility before completion.
-
-| Traditional Development | Claude Code |
-|------------------------|-------------|
+| Traditional | KMPilot + Claude Code |
+|-------------|----------------------|
 | Line-by-line coding | Feature-level generation |
-| Generic code templates | Project-specific patterns |
+| Generic templates | Project-specific patterns (auto-detected) |
 | Manual test authoring | Automated test generation |
-| Manual dependency wiring | Automatic integration |
-
-**Result**: Code that matches your project's established conventions, not generic AI output.
-
----
-
-## Three Tools You Need to Know
-
-### 1. Skills → Specialized Workflows
-
-**What are Skills in Claude Code?**
-
-Skills are reusable, specialized capabilities that extend Claude's functionality for specific tasks or workflows. They're designed to be:
-- **Domain-specific**: Tailored to particular types of work (feature creation, code review, testing, etc.)
-- **Shareable**: Can be distributed across teams and projects
-- **Contextual**: Activate automatically based on your request intent
-- **Composable**: Can invoke agents and other tools to accomplish complex tasks
-
-Think of skills as expert procedures that know how to orchestrate multiple steps to accomplish a goal. They handle planning, execution, and validation automatically.
-
-**Skills in KMPilot:**
-
-We use skills to automate entire feature development workflows. Here's one example:
-
-**`creating-kmp-feature` Skill**
-
-Activates when you say: `"Create a product catalog feature"`
-
-```
-Phase 1: Requirements  → Analyzes request, writes PRD
-         ↓ (you review & approve)
-Phase 2: Task Planning → Breaks into implementation tasks
-         ↓ (you review & approve)
-Phase 3: Execution     → Spawns specialized agents in parallel
-         ↓
-Phase 4: Integration   → Wires everything together, generates docs
-```
-
-This skill transforms your natural language request into a complete, tested, integrated feature following your project's architectural patterns.
-
-**→ See [[Skills]] for all available skills and detailed documentation**
+| Manual dependency wiring | Automatic integration (4 points) |
+| Mental "don't forget X" | Hook-enforced guardrails |
 
 ---
 
-### 2. Agents (Sub-Agents) → Specialized AI Workers
+## Four Tools You Need to Know
 
-**What are Sub-Agents in Claude Code?**
+### 1. Skills → workflows
 
-Sub-agents are specialized AI instances spawned to handle specific, focused tasks autonomously. They improve context management by:
-- **Task Specialization**: Each agent focuses on one domain (data layer, UI, testing, etc.)
-- **Parallel Execution**: Multiple agents can work simultaneously on different parts
-- **Context Isolation**: Each agent has a focused context, avoiding token bloat
-- **Pattern Learning**: Agents analyze existing code to replicate project-specific patterns
+Multi-phase orchestrators. They handle planning, approval gates, execution, and validation.
 
-Sub-agents are Claude Code's way of delegating work to focused specialists, making complex tasks manageable and efficient.
+The skills in this project:
 
-**Agents in KMPilot:**
+| Skill | Purpose |
+|-------|---------|
+| `creating-kmp-feature` | Build a new feature end-to-end |
+| `modifying-kmp-feature` | Change an existing feature (spec-first review gate) |
+| `ui-designer` | Design in Stitch, produce a Compose Implementation Blueprint |
+| `verify-ui` | Audit the implementation against the Stitch design |
+| `using-design-system` | Auto-activated — enforces X-components in feature UI code |
+| `bridging-swift-kotlin` | Bridge Swift to KMP for iOS-only APIs |
 
-Our feature development uses multiple specialized agents working together. Here's one example:
+You **don't** chain skills with code — each skill is independently invocable. The user controls the pipeline.
 
-**`data-layer-agent`**
+→ See [[Skills]] for details.
 
-When building a book library feature with API calls:
+### 2. Sub-Agents → specialists
 
-```
-This agent:
-✓ Analyzes how existing features handle API calls
-✓ Learns your DataSource/Repository patterns
-✓ Generates models with @Serializable matching API responses
-✓ Creates interface + implementation pairs
-✓ Uses Either<T> for error handling (your convention)
-✓ Validates everything compiles
-✓ Reports completion
-
-You specify WHAT to build.
-The agent figures out HOW by learning from your codebase.
-```
-
-Multiple agents run in parallel:
-- `data-layer-agent` → API integration
-- `ui-layer-agent` → Screens and ViewModels
-- `integration-agent` → Wires everything together
-
-This parallel execution dramatically speeds up development while maintaining quality and consistency.
-
-**→ See [[Agents]] for all available agents and their specializations**
-
----
-
-### 3. Commands → Direct Operations
-
-**What are Commands in Claude Code?**
-
-Commands are manual, single-purpose operations you invoke directly using slash notation. Unlike skills (multi-phase) or agents (autonomous), commands:
-- **Execute immediately**: No planning or approval phases
-- **Single responsibility**: Do one specific thing
-- **User-controlled timing**: You decide exactly when they run
-- **Utility-focused**: Reports, analysis, maintenance tasks
-
-Commands give you direct control over specific operations when you need precise timing or manual intervention.
-
-**Commands in KMPilot:**
-
-We provide utility commands for testing, review, and project maintenance:
-
-| Command | What It Does |
-|---------|--------------|
-| `/feature-test login` | Generate comprehensive tests for a feature |
-| `/feature-review login` | Review feature against architecture rules |
-| `/features-health` | Show health status for all features |
-| `/audit-spec login` | Audit or regenerate a feature's spec |
-| `/coverage` | Generate test coverage reports |
-
-**Example:**
+Each skill spawns focused agents with their own context:
 
 ```
-> /feature-test login
+creating-kmp-feature
+   ├── data-layer-agent          ┐ run in parallel
+   ├── ui-layer-agent            ┘
+   └── integration-agent         (after data + UI)
+
+/feature-test
+   ├── test-fixtures             (first)
+   ├── test-datasource           ┐ parallel
+   ├── test-repository           ┘
+   ├── test-viewmodel            ┐ parallel
+   ├── test-ui                   ┤
+   └── test-integration          ┘
+
+/feature-review
+   └── code-reviewer
 ```
 
-Executes immediately:
-1. Analyzes feature implementation
-2. Generates full test suite (DataSource, Repository, ViewModel, UI, Integration)
-3. Runs tests and reports coverage
+→ See [[Agents]].
 
-No workflows, no approvals—just direct action when you need it.
+### 3. Commands → direct utilities
 
-**→ See [[Commands]] for all available commands and usage guide**
+```bash
+/feature-test login            # generate fixtures + tests + coverage
+/feature-review dashboard      # 10 rules + 4 integration points + spec
+/features-health               # snapshot of spec/tests/review per feature
+/audit-spec login              # generate spec from code
+/audit-spec login --compare    # detect drift
+/coverage                      # Kover reports for every feature
+```
 
----
+→ See [[Commands]].
 
-## Guardrails
+### 4. Hooks → silent guardrails
 
-KMPilot uses Claude Code **hooks** to automatically enforce architecture rules. These run silently in the background — no action needed from you.
+Two hooks ship in `.claude/hooks/`:
 
-### Feature File Protection
+| Hook | What it does |
+|------|--------------|
+| `protect-feature-files.sh` | Blocks direct `Edit`/`Write` on `feature/` source unless a skill is active |
+| `reinject-on-compact.sh` | Re-injects the 10 rules + 4 integration points after context compaction |
 
-If Claude tries to edit feature source files directly (bypassing the skill workflow), the edit is **blocked automatically** with a message:
+So when you see:
 
 ```
 Blocked: Cannot edit feature source files directly.
 Use /creating-kmp-feature or /modifying-kmp-feature skill first.
 ```
 
-This ensures every feature change goes through the proper skill workflow. Test files and `build.gradle.kts` are excluded from this protection.
+…that's the system working. Run the skill.
 
-### Context Preservation
+→ See [[Hooks-and-Guardrails]].
 
-During long conversations, Claude Code compacts earlier messages to free up context. A hook automatically **re-injects the 10 critical architecture rules and 4 integration points** after compaction, so Claude never "forgets" your project's patterns mid-session.
+---
 
-### Configuration
+## The Design Pipeline
 
-Hooks are defined in `.claude/settings.json` (committed to the repo, shared across the team). The hook scripts live in `.claude/hooks/`. No per-developer setup is required.
+```
+┌────────────────┐   ┌──────────────────────┐   ┌─────────────┐
+│  ui-designer   │──▶│ creating-kmp /       │──▶│  verify-ui  │
+│  (Stitch)      │   │ modifying-kmp        │   │             │
+│  → blueprint   │   │ (design-aware mode)  │   │ HTML ↔ Code │
+└────────────────┘   └──────────────────────┘   └─────────────┘
+        │                       │                      │
+        ▼                       ▼                      ▼
+   stitch-project.json   blueprintConsumed=true  features.*.verification
+```
+
+The `ui-designer` skill produces a **Compose Implementation Blueprint**. The implementation skills auto-detect it (Phase 0.5) and enter **design-aware mode** — updating `XTheme`, applying X-component constraint checks, and walking the blueprint's Post-Implementation Checklist. Then `verify-ui` audits the result against the persisted Stitch HTML.
+
+Each skill is independently invocable; the only glue is the **blueprint contract** (`blueprintConsumed` flag).
+
+→ See [[Design-Pipeline]].
 
 ---
 
 ## See It In Action
 
-Watch what happens when you create a feature:
-
-### You Type:
+### You type:
 ```
 > Create a book library feature with:
 > - List screen with search
@@ -273,85 +203,56 @@ Watch what happens when you create a feature:
 > - API: GET /api/books → returns {id, title, author, coverUrl}
 ```
 
-### Claude Does:
+### Claude does:
 
-**Step 1**: Generates Requirements Document
-```
-Feature: Book Library
-Screens:
-  - BookListScreen (search, grid view)
-  - BookDetailScreen (cover, description)
-API:
-  - Models: Book, BooksResponse
-  - Endpoint: GET /api/books
-```
-> Review this? (y/n)
+**Phase 0** — Detects `PKG_PREFIX`, `INIT_KOIN_PATH`, `NAV_HOST_PATH` from the existing repo.
 
-**Step 2**: Creates Task List
-```
-Tasks:
-✓ Create Book model
-✓ Create BookRemoteDataSource
-✓ Create BookRepository
-✓ Create BookListViewModel
-✓ Create BookListScreen
-✓ Wire navigation
-```
-> Start implementation? (y/n)
+**Phase 0.5** — No Stitch blueprint for `booklibrary` → normal mode.
 
-**Step 3**: Agents Build (in parallel)
+**Phase 1** — Writes `.claude/docs/booklibrary/prd.md`.
+*→ user approval required*
+
+**Phase 2** — Writes `.claude/docs/booklibrary/tasks.md`.
+*→ user approval required*
+
+**Phase 3** — Activates the hook marker, spawns three agents in parallel:
+
 ```
-data-layer-agent   [████████████] Building API layer
-ui-layer-agent     [████████████] Building screens
+data-layer-agent    [████████████] Building API layer
+ui-layer-agent      [████████████] Building screens
+integration-agent              [████████████] Wiring DI + nav + spec
 ```
 
-**Step 4**: Integration
-```
-✓ Gradle configured
-✓ Dependency injection registered
-✓ Navigation wired
-✓ Tests generated
-✓ Documentation created
-```
+**Phase 4** — Removes PRD/tasks (ephemeral), keeps `spec.md`, removes hook marker.
 
-**Done.** Working feature. Ready to run.
+**Done.** Working feature, ready to navigate to.
 
 ---
 
 ## Your First 5 Minutes
 
-### 1. Start Claude
 ```bash
 cd /path/to/KMPilot
 claude
-```
 
-### 2. Try This
-```
 > Create a hello world feature with a screen that displays "Hello, World!"
-```
 
-Watch the workflow. See what gets generated.
+# Watch the workflow. Approve the PRD. Approve the tasks. See it build.
 
-### 3. Modify It
-```
 > Add a button that shows a toast message when clicked
-```
 
-See how Claude updates existing code.
+# Modifying-kmp-feature kicks in — review the spec diff before approving.
 
-### 4. Go Bigger
-```
-> Create a favorites feature where users can save and view items
-```
+> /feature-test helloworld
 
-Now you're building real functionality.
+# Tests get generated, run, and Kover coverage opens in your browser.
+```
 
 ---
 
 ## Write Requests That Work
 
-### ✅ Good: Specific and Complete
+### ✅ Specific
 ```
 > Create a weather feature:
 > - GET /api/weather?city={name}
@@ -360,125 +261,79 @@ Now you're building real functionality.
 > - Show 5-day forecast screen
 ```
 
-**Result**: Exactly what you want.
-
-### ❌ Bad: Vague
+### ❌ Vague
 ```
 > Create a weather feature
 ```
+Claude has to guess everything.
 
-**Result**: Claude guesses what you mean.
+### Formulas
 
----
-
-## The Formula
-
-**For simple features:**
 ```
-Create [feature name] with [what it does]
-```
+Create {feature name} with {what it does}
 
-**For features with APIs:**
-```
-Create [feature name] with:
-- [Screen 1]
-- [Screen 2]
-- API: [METHOD] [endpoint]
+Create {feature name} with:
+- {Screen 1}
+- {Screen 2}
+- API: {METHOD} {endpoint}
 - Response: {sample json}
+
+Add {what} to {where} that {does what}
 ```
-
-**For modifications:**
-```
-Add [what] to [where] that [does what]
-```
-
----
-
-## What You'll See
-
-### PRD (Product Requirements Document)
-The plan. Describes what will be built before any code is written.
-
-### Task Breakdown
-Step-by-step implementation plan. Shows which agents will build what.
-
-### Spec (Living Documentation)
-Permanent documentation that updates with your code. Always current.
-
-**PRD and Tasks are temporary.** They're planning artifacts.
-**Spec is permanent.** It's your feature's documentation.
 
 ---
 
 ## When Things Break
 
-### Build fails?
 ```
 > Fix the build errors
-```
-
-### Feature doesn't work?
-```
 > The book list isn't loading. Why?
+> Explain this error: [paste]
 ```
 
-### Don't understand an error?
-```
-> Explain this error: [paste error]
-```
-
-**Claude debugs like a teammate.** It investigates, explains, and fixes.
+Claude debugs like a teammate.
 
 ---
 
 ## Why This Works
 
-**Traditional approach:**
-1. Write models (30 min)
-2. Write DataSource (45 min)
-3. Write Repository (30 min)
-4. Write ViewModel (45 min)
-5. Write UI screens (2 hours)
-6. Wire navigation (30 min)
-7. Write tests (2 hours)
-8. Debug integration (1 hour)
+| Step | Traditional | KMPilot |
+|------|-------------|---------|
+| Plan & write models | ~30 min | included |
+| Write DataSource | ~45 min | included |
+| Write Repository | ~30 min | included |
+| Write ViewModel | ~45 min | included |
+| Write UI screens | ~2h | included |
+| Wire navigation | ~30 min | included |
+| Write tests | ~2h | `/feature-test` |
+| Debug integration | ~1h | hook-enforced |
+| **Total** | **~7h** | **~15 min** |
 
-**Total: ~7 hours**
-
-**With Claude Code:**
-1. Describe feature (2 min)
-2. Review plan (2 min)
-3. Approve (1 click)
-4. Built (5-10 min)
-
-**Total: ~15 minutes**
-
-**Same quality. Same patterns. 28x faster.**
+Same patterns, same quality. The hooks make sure the rules don't drift over time.
 
 ---
 
 ## What's Next?
 
-### Learn the Tools
-- [[Skills]] → See all skills available in this project
-- [[Agents]] → Meet each specialized agent
-- [[Commands]] → Discover utility commands
+### Learn the tools
+- [[Skills]] — all available skills
+- [[Agents]] — every sub-agent
+- [[Commands]] — every slash command
+- [[Hooks-and-Guardrails]] — the guardrails ship with the repo
+- [[Design-Pipeline]] — Stitch → Compose → audit
 
-### Understand the Patterns
-- [[Project-Requirements]] → Architecture rules Claude follows
-- [[Workflows]] → Complete examples
+### Understand the patterns
+- [[Project-Requirements]] — architecture rules Claude follows
+- [[Workflows]] — full end-to-end examples
 
-### Start Building
+### Start building
 
-Open your terminal. Run `claude`. Describe a feature.
+```bash
+claude
+> Create a hello world feature
+```
 
-You're not just using a tool. You're working with an AI team that:
-- Understands your codebase
-- Learns your patterns
-- Builds production-ready features
-- Works at the speed of conversation
-
-**Welcome to AI-assisted development.**
+Welcome to AI-assisted development on KMP.
 
 ---
 

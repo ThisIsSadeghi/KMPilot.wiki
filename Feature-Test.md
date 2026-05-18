@@ -1,137 +1,164 @@
 # Feature Test
 
-Generates comprehensive tests for a KMP feature module.
+Generates a comprehensive test suite for a KMP feature: fixtures + DataSource + Repository + ViewModel + UI + integration tests, then runs them and produces a Kover coverage report.
 
 **Usage:**
 ```bash
 /feature-test login
 ```
 
-## What It Does
+The command itself orchestrates the work — there is no separate "test-orchestrator" agent.
 
-1. **Discovery** - Detects namespaces and extracts feature context (models, DataSource, Repository, ViewModel, Screen)
-2. **Dependencies** - Adds test dependencies to `build.gradle.kts` if missing
-3. **Sync** - Requests project sync before test generation
-4. **Fixtures** - Spawns `test-fixtures` agent (must complete first)
-5. **Data Layer Tests** - Spawns `test-datasource` + `test-repository` in parallel
-6. **Presentation Tests** - Spawns `test-viewmodel` + `test-ui` + `test-integration` in parallel
-7. **Validation** - Runs tests and generates Kover coverage report
+## Phase 1: Discovery (direct)
 
-## Execution Flow
+The command does this itself (no agent).
 
-```
-Phase 1: Discovery
-    └── Extract context (YAML summaries, not full code)
-         ↓
-Phase 2: Sync
-    └── User confirms project sync
-         ↓
-Phase 3: Fixtures
-    └── test-fixtures (must complete first - others depend on it)
-         ↓
-Phase 4: Data Layer (parallel)
-    ├── test-datasource
-    └── test-repository
-         ↓
-Phase 5: Presentation (parallel)
-    ├── test-viewmodel
-    ├── test-ui
-    └── test-integration
-         ↓
-Phase 6: Validation
-    └── Run tests + Generate Kover coverage
+### 1.1 Detect namespaces
+
+```bash
+grep "namespace" feature/{featurename}/build.gradle.kts     # → PKG_PREFIX
+grep "namespace" core/common/build.gradle.kts               # → CORE_COMMON_PKG
+grep "namespace" core/data/build.gradle.kts                 # → CORE_DATA_PKG
 ```
 
-**Max parallel agents:** 3 (memory-safe)
+### 1.2 Extract YAML context (not full code)
 
-## Spawned Agents
+```yaml
+entities:   [{ name, fields }]
+dataSource: { interface, implementation, methods }
+repository: { interface, implementation, dependencies }
+viewModel:  { class, dependencies, actions }
+screen:     { composable, rootComposable, callbacks }
+```
 
-| Agent | What It Generates | Dependencies |
-|-------|------------------|--------------|
-| [[Test-Fixtures]] | `{Feature}Fixtures.kt` + `{Feature}UiFixtures.kt` | None (runs first) |
-| [[Test-DataSource]] | `{Feature}RemoteDataSourceTest.kt` | Fixtures |
-| [[Test-Repository]] | `{Feature}RepositoryImplTest.kt` | Fixtures |
-| [[Test-ViewModel]] | `{Feature}ViewModelTest.kt` | Fixtures |
-| [[Test-UI]] | `{Feature}ScreenTest.kt` (targets ScreenRoot) | UiFixtures |
-| [[Test-Integration]] | `{Feature}IntegrationTest.kt` | Fixtures |
+Workers receive these YAML slices — they do not re-read source files.
 
-## Generated Files
+### 1.3 Add test dependencies (if missing)
+
+Checks `feature/{featurename}/build.gradle.kts` for `commonTest`. If absent, adds:
+
+```kotlin
+// In plugins block (if not present):
+alias(libs.plugins.kover)
+alias(libs.plugins.mokkery)
+
+// Added under sourceSets {...}:
+commonTest {
+    dependencies {
+        implementation(libs.bundles.testing.common)  // kotlin-test, kotlinx-coroutines-test, turbine
+        implementation(libs.compose.ui.test)
+        implementation(libs.ktor.client.mock)
+        implementation(libs.ktor.client.content.negotiation)
+        implementation(libs.ktor.serialization.kotlinx.json)
+        implementation(libs.ktor.client.resources)
+    }
+}
+
+val desktopTest by getting {
+    dependencies {
+        implementation(compose.desktop.currentOs)
+    }
+}
+```
+
+## Phase 2: Project Sync
+
+The command uses `AskUserQuestion` to request a Gradle sync. **Waits for confirmation** before continuing — without sync, the test deps aren't on the classpath yet.
+
+## Phase 3: Spawn Agents
+
+### 3.1 Fixtures — sequential, single Task call
+
+[[Test-Fixtures]] runs alone; the orchestrator **waits** for completion. Every other agent depends on the fixtures.
+
+### 3.2 Data layer — parallel (2 agents)
+
+Both in the same message:
+
+- [[Test-DataSource]]
+- [[Test-Repository]]
+
+### 3.3 Presentation + integration — parallel (3 agents)
+
+All three in the same message:
+
+- [[Test-ViewModel]]
+- [[Test-UI]] — UI tests target **`ScreenRoot`**, not `Screen`
+- [[Test-Integration]]
+
+**Max parallel: 3 agents** (memory-safe).
+
+## Phase 4: Run Tests
+
+```bash
+./gradlew :feature:{featurename}:cleanDesktopTest :feature:{featurename}:desktopTest
+```
+
+## Phase 5: Coverage
+
+```bash
+./gradlew :feature:{featurename}:koverHtmlReport
+```
+
+Parses `feature/{featurename}/build/reports/kover/report.xml` for line/branch coverage.
+
+## Phase 6: Summary
+
+```markdown
+## Test Generation: {feature}
+
+| Test | File |
+|------|------|
+| Fixtures   | .../fixtures/{Feature}Fixtures.kt |
+| UiFixtures | .../fixtures/{Feature}UiFixtures.kt |
+| DataSource | .../data/datasource/{Feature}RemoteDataSourceTest.kt |
+| Repository | .../data/{Feature}RepositoryImplTest.kt |
+| ViewModel  | .../presentation/{Feature}ViewModelTest.kt |
+| UI         | .../presentation/ui/{Feature}ScreenTest.kt |
+| Integration| .../integration/{Feature}IntegrationTest.kt |
+
+**Tests:** PASSED / FAILED | **Coverage:** Line X% / Branch Y%
+
+View: open feature/{featurename}/build/reports/kover/html/index.html
+```
+
+## Execution Flow at a Glance
 
 ```
-feature/{name}/src/commonTest/kotlin/{pkg}/{name}/
-├── fixtures/
-│   ├── {Feature}Fixtures.kt      # Domain model factories
-│   └── {Feature}UiFixtures.kt    # UiState factories (4 states)
-├── data/
-│   ├── datasource/
-│   │   └── {Feature}RemoteDataSourceTest.kt
-│   └── repository/
-│       └── {Feature}RepositoryImplTest.kt
-├── presentation/
-│   └── {Feature}ViewModelTest.kt
-└── integration/
-    └── {Feature}IntegrationTest.kt
-
-feature/{name}/src/desktopTest/kotlin/{pkg}/{name}/
-└── presentation/
-    └── ui/
-        └── {Feature}ScreenTest.kt
+Phase 1: Read files → extract YAML
+Phase 2: AskUserQuestion(sync) → WAIT
+Phase 3.1: Task(fixtures) → WAIT
+Phase 3.2: Task(datasource) + Task(repository) → WAIT (parallel)
+Phase 3.3: Task(viewmodel) + Task(ui) + Task(integration) → WAIT (parallel)
+Phase 4-6: Run tests → coverage → summary
 ```
 
 ## Spec-Aware Testing
 
 If `.claude/docs/{featurename}/spec.md` exists:
-- Extracts FR-X.Y requirement scenarios
-- Passes scenarios to ViewModel/UI agents
+
+- The orchestrator extracts the `FR-X.Y` requirement scenarios
+- Passes them to ViewModel / UI agents
 - Maps test methods to spec requirements
-- Reports spec coverage percentage
-
-## ErrorConst Pattern
-
-All test agents use standardized error handling:
-- `ErrorConst.NoNetwork`, `ErrorConst.Unauthorized`, `ErrorConst.ServerUnknownError`
-- JSON error responses: `{"detail": "...", "code": ...}`
-
-## Example Output
-
-```
-Test Generation Complete: login
-
-Generated:
-- LoginFixtures.kt (12 factories, 5 error constants)
-- LoginUiFixtures.kt (8 UI state factories)
-- LoginRemoteDataSourceTest.kt (18 tests)
-- LoginRepositoryImplTest.kt (12 tests)
-- LoginViewModelTest.kt (15 tests)
-- LoginScreenTest.kt (10 tests)
-- LoginIntegrationTest.kt (8 tests)
-
-Total: 63 tests
-Spec Coverage: 94% (17/18 scenarios covered)
-
-Coverage Report: feature/login/build/reports/kover/html/index.html
-- Line: 87% | Branch: 82%
-```
+- Reports spec coverage percentage in the summary
 
 ## After Completion
 
 ```bash
-# Run tests manually
-./gradlew :feature:{name}:desktopTest
-
-# Run specific test class
-./gradlew :feature:{name}:desktopTest --tests "*ViewModelTest"
-
-# View coverage report
-open feature/{name}/build/reports/kover/html/index.html
+./gradlew :feature:{featurename}:desktopTest
+./gradlew :feature:{featurename}:desktopTest --tests "*ViewModelTest"
+open   feature/{featurename}/build/reports/kover/html/index.html
 ```
 
 ## Key Rules
 
-1. Discovery extracts YAML summaries only (never full file contents)
-2. Fixtures must complete before other agents spawn
-3. UI tests target **ScreenRoot**, not Screen wrapper
-4. Workers do NOT re-read source files - they use pre-computed context
+1. The command does the discovery itself; no agent for Phase 1.
+2. Adds test dependencies if missing (Phase 1.3).
+3. Requests sync and **waits** (Phase 2).
+4. Workers receive YAML summaries — they never read full source files.
+5. Fixtures must complete before downstream agents spawn.
+6. Max 3 parallel agents.
+7. UI tests target `ScreenRoot` (the ViewModel-independent composable).
 
 ---
 

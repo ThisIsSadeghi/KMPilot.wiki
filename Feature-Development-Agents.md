@@ -1,71 +1,89 @@
 # Feature Development Agents
 
-Specialized agents for building feature layers in parallel.
+Three specialized sub-agents that implement Clean Architecture layers for a single feature. They run during Phase 3 of `creating-kmp-feature`, typically in parallel.
 
 ## Overview
 
-Feature Development Agents execute the three core layers of Clean Architecture:
+| Agent | Layer | Color |
+|-------|-------|-------|
+| [[Data-Layer-Agent]] | Models, Resources, DataSource, Repository | blue |
+| [[UI-Layer-Agent]] | UiState, UiModel, ViewModel, Screen + ScreenRoot, Navigation | purple |
+| [[Integration-Agent]] | DI module + 4 integration points + spec.md | green |
 
-1. **data-layer-agent** - Models, API routes, DataSource, Repository
-2. **ui-layer-agent** - UiModel, ViewModel, Screens, Navigation
-3. **integration-agent** - DI wiring, Gradle setup, Navigation registration, Spec generation
+All three import `agents/_base/common.md` for shared base instructions (build validation, error patterns, context-variable contract).
 
-These agents run in parallel during feature creation (Phase 3) and are orchestrated by the `creating-kmp-feature` skill.
-
-## Architecture Pattern
+## Feature Module Structure (What Gets Generated)
 
 ```
-Feature Module Structure
-├── data/
-│   ├── model/            (created by data-layer-agent)
-│   ├── remote/           (created by data-layer-agent)
-│   └── repository/       (created by data-layer-agent)
-├── presentation/
-│   ├── model/            (created by ui-layer-agent)
-│   ├── viewmodel/        (created by ui-layer-agent)
-│   ├── ui/               (created by ui-layer-agent)
-│   └── navigation/       (created by ui-layer-agent)
-└── di/
-    └── {Feature}Module.kt (created by integration-agent)
+feature/{featurename}/
+├── build.gradle.kts                         ← data-layer-agent (gradle template)
+├── src/commonMain/kotlin/{pkg}/{featurename}/
+│   ├── data/
+│   │   ├── model/        DTOs with @Serializable
+│   │   ├── remote/       Ktor Resources
+│   │   ├── datasource/   Interface + Impl
+│   │   └── repository/   Interface + Impl
+│   ├── presentation/
+│   │   ├── {Feature}ViewModel.kt           ← top-level, not nested
+│   │   ├── {Feature}UiState.kt
+│   │   ├── {Feature}UiModel.kt
+│   │   ├── ui/
+│   │   │   ├── {Feature}Screen.kt          Screen + ScreenRoot + state routing
+│   │   │   └── components/                 self-contained UI units
+│   │   └── navigation/                     Route + NavGraphBuilder extension
+│   └── di/
+│       └── {Feature}Modules.kt             object : BaseFeature
 ```
 
-## Agents
+> `presentation/` is **flat** — `{Feature}ViewModel.kt`, `{Feature}UiState.kt`, `{Feature}UiModel.kt` sit at the root of `presentation/`. There is no `viewmodel/` or `model/` subdirectory.
 
-### [[Data-Layer-Agent]]
+### UI organization rule
 
-Generates the data persistence layer with type-safe API contracts and error handling.
+`{Feature}Screen.kt` is the orchestrator and must stay lean:
 
-**Generates:**
-- Domain models with `@Serializable`
-- Ktor Resources (type-safe API routes)
-- RemoteDataSource (interface + implementation)
-- Repository (interface + implementation)
-- All using `Either<T>` error handling
+- **Keep in `{Feature}Screen.kt`** — structural glue: `Screen`, `ScreenRoot`, state routing (`when (uiState)`), the top-level layout scaffold, and state screens (`LoadingContent`, `ErrorContent`).
+- **Move to `components/{Name}.kt`** — self-contained UI units that have meaning on their own (cards, sections, custom inputs with internal state).
 
-### [[UI-Layer-Agent]]
+## Execution Pattern
 
-Generates the presentation layer with the 4-state UI pattern.
+```
+   ┌─────────────────────┐    ┌────────────────┐
+   │ data-layer-agent    │    │ ui-layer-agent │
+   │ (parallel)          │    │ (parallel)     │
+   └─────────────────────┘    └────────────────┘
+              │                       │
+              └───────────┬───────────┘
+                          ▼
+                  ┌──────────────────┐
+                  │ integration-agent│
+                  │ (last)           │
+                  └──────────────────┘
+                          ▼
+                  ./gradlew assembleDebug
+                  ./gradlew ktlintFormat
+```
 
-**Generates:**
-- UiModel (presentation models)
-- ViewModel with 4-state pattern (Uninitialized/Loading/Success/Failed)
-- Composable Screens with X-components
-- Navigation with type-safe routes
-- Uses `setState { }` for state updates
+## Context Variables
 
-### [[Integration-Agent]]
+The orchestrator passes a subset of these to each agent (see `agents/_base/common.md`):
 
-Completes integration of the feature into the application.
+| Variable | Data | UI | Integration |
+|----------|:--:|:--:|:--:|
+| `{featurename}` | ✅ | ✅ | ✅ |
+| `{PKG_PREFIX}` | ✅ | ✅ | ✅ |
+| `{PKG_PATH}` | ✅ | ✅ | ✅ |
+| `{CORE_COMMON_PKG}` | ✅ | ✅ | ✅ |
+| `{CORE_DATA_PKG}` | ✅ | — | ✅ |
+| `{CORE_DESIGNSYSTEM_PKG}` | ✅ | ✅ | ✅ |
+| `{CORE_MODULES}` | ✅ | — | ✅ |
+| `{INIT_KOIN_PATH}` | — | — | ✅ |
+| `{NAV_HOST_PATH}` | — | — | ✅ |
 
-**Completes 4 Integration Points:**
-1. settings.gradle.kts - Include module
-2. composeApp/build.gradle.kts - Add dependency
-3. initKoin.kt - Register DI module
-4. BaseAppNavHost.kt - Wire navigation
+## Agent Pages
 
-**Also generates:**
-- Living specification at `.claude/docs/{feature}/spec.md`
-- Full build validation
+- [[Data-Layer-Agent]]
+- [[UI-Layer-Agent]]
+- [[Integration-Agent]]
 
 ---
 

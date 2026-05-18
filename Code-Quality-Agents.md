@@ -1,79 +1,92 @@
 # Code Quality Agents
 
-Specialized agents and commands for validating and reviewing code quality.
+Tools that validate implementations against the project's architectural rules and the feature's spec.
 
-## Overview
-
-Code Quality tools ensure implementations follow architectural guidelines and best practices.
-
-## Agent
+## Agents
 
 ### [[Code-Reviewer]]
 
-Reviews feature implementations against Clean Architecture rules.
+Reviews a feature against:
 
-**Invocation:** `/feature-review {featurename}`
+- 10 critical architecture rules
+- 4 integration points
+- The feature's `spec.md` (if it exists)
 
+**Invocation:**
 ```bash
-/feature-review login
+/feature-review {featurename}
 ```
+
+The command spawns the `code-reviewer` agent which globs feature files, greps for patterns, and writes `.claude/docs/{featurename}/review.md` plus `fixes.md`.
 
 ## Related Commands
 
-These commands perform code quality tasks but don't spawn separate agents:
+These commands perform code-quality tasks but don't spawn dedicated agents:
 
 | Command | Purpose |
 |---------|---------|
-| [[Audit-Spec]] | Audit or generate feature specifications |
-| [[Coverage]] | Generate test coverage reports |
-| [[Features-Health]] | Show health status for all features |
+| [[Audit-Spec]] | Audit or generate feature specifications, or detect drift |
+| [[Coverage]] | Generate Kover test-coverage reports |
+| [[Features-Health]] | Snapshot of spec / tests / review status across all features |
 
-## Validation Checklist
+## What Code Review Validates
 
 ### 10 Critical Rules
 
-1. **Interface + Impl Pairs** - DataSource and Repository must have interface and implementation
-2. **Either<T> Error Handling** - All fallible operations use Either<Success/Failure>
-3. **setState { } Updates** - State changes via setState { } (never direct assignment)
-4. **4-State UI Pattern** - Uninitialized/Loading/Success/Failed states
-5. **X-Components Only** - Use X-components (not Material3)
-6. **ImmutableList Collections** - All lists are kotlinx.collections.immutable.ImmutableList
-7. **Callback Navigation** - Navigation parameters are callbacks, not sealed routes
-8. **Lowercase Packages** - Package names lowercase, no hyphens or underscores
-9. **@Serializable Models** - All data models have @Serializable
-10. **Type-Safe Routes** - Navigation routes are @Serializable data classes
+1. **Interface + Impl** — DataSource and Repository have interface + implementation pairs
+2. **Either<T>** — All fallible operations return `Either<T>`
+3. **setState** — `_uiState.setState { copy() }`, never `_state.value =`
+4. **4 UI States** — Uninitialized / Loading / Success / Failed
+5. **X-components** — `:core:designsystem` only, no Material3
+6. **ImmutableList** — `.toImmutableList()` for state collections
+7. **Lowercase packages** — `{PKG_PREFIX}.featurename`
+8. **DI binding** — `singleOf(::Impl).bind<Interface>()` + `object … : BaseFeature`
+9. **No UseCases** — ViewModels invoke repositories directly
+10. **Callback params** — Screens take callbacks, not `navController`
 
 ### 4 Integration Points
 
-1. **settings.gradle.kts** - Feature module is included
-2. **composeApp/build.gradle.kts** - Feature is a dependency
-3. **initKoin.kt** - DI module is registered
-4. **BaseAppNavHost.kt** - Navigation routes are wired
+1. `settings.gradle.kts` — module included
+2. `composeApp/build.gradle.kts` — dependency added
+3. `initKoin.kt` — `{Feature}Modules.initialize()`
+4. `BaseAppNavHost.kt` — `{featurename}(onBackClick = …)`
 
-## Review Output
+### Spec Compliance (if `spec.md` exists)
+
+- Data models match spec
+- Interface signatures match
+- UiState structure matches
+- Navigation callbacks match
+
+## Output Statuses
+
+| Status | Meaning |
+|--------|---------|
+| **PASS** | All rules and integrations valid |
+| **PASS WITH WARNINGS** | Minor issues, non-blocking |
+| **FAIL** | Critical violations found |
+
+## Sample Output
 
 ```
-Reviewing feature: login
+Reviewing feature: dashboard
 
 ✓ Data Layer
-  ✓ LoginRemoteDataSource: Interface + Impl found
-  ✓ LoginRepository: Interface + Impl found
+  ✓ DashboardRemoteDataSource: Interface + Impl found
+  ✓ DashboardRepository: Interface + Impl found
   ✓ Either<T> used for all suspend functions
-  ✓ Models have @Serializable
 
 ✓ UI Layer
-  ✓ LoginUiState: All 4 states present
-  ✓ LoginViewModel: Uses setState { }
-  ✓ LoginScreen: Uses X-components
-  ✓ Navigation: Type-safe routes with callbacks
+  ✓ DashboardUiState: All 4 states present
+  ✓ DashboardViewModel: Uses setState { }
+  ✓ Screen + ScreenRoot pair present
 
 ✓ Integration
   ✓ settings.gradle.kts: Module included
-  ✓ composeApp/build.gradle.kts: Dependency added
-  ✓ initKoin.kt: DI module registered
-  ✓ BaseAppNavHost.kt: Navigation wired
+  ✓ initKoin.kt: DashboardModules.initialize()
+  ✓ BaseAppNavHost.kt: dashboard(...) wired
 
-✅ Review Passed: All rules and integration points validated
+✅ Review Passed
 ```
 
 ---

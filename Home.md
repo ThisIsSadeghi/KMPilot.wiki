@@ -1,6 +1,6 @@
 # KMPilot - AI Tools Reference
 
-Comprehensive reference for AI-powered development tools in KMPilot.
+Comprehensive reference for the AI-powered Kotlin Multiplatform development toolkit in KMPilot.
 
 ## Table of Contents
 
@@ -9,6 +9,8 @@ Comprehensive reference for AI-powered development tools in KMPilot.
 - [[Skills]]
 - [[Agents]]
 - [[Commands]]
+- [[Design-Pipeline]]
+- [[Hooks-and-Guardrails]]
 - [[Workflows]]
 - [[Project-Requirements]]
 
@@ -16,15 +18,28 @@ Comprehensive reference for AI-powered development tools in KMPilot.
 
 ## Overview
 
-KMPilot uses Claude Code with specialized skills, agents, and commands to automate feature development following Clean Architecture and Specification-Driven Development (SDD).
+KMPilot uses Claude Code with specialized **skills**, **sub-agents**, **slash commands**, and **hooks** to automate feature development under Clean Architecture and a Specification-Driven Development (SDD) workflow.
 
-**Key Features:**
-- Zero-config context discovery (auto-detects package structure)
-- Spec-first development (living documentation)
-- Clean Architecture enforcement
-- Automated guardrails via hooks (protects feature files, preserves rules across long sessions)
-- Parallel agent execution
-- Comprehensive test generation
+**Key Capabilities:**
+
+- **Spec-first development** — every feature has a living `spec.md`; the spec is updated *before* code is changed.
+- **Design pipeline** — `ui-designer` produces a Stitch design + Compose blueprint, implementation skills auto-detect it and enter design-aware mode, `verify-ui` audits the result.
+- **Zero-config context discovery** — package prefix, Koin init path and NavHost path are detected from the existing code.
+- **Clean Architecture enforcement** — 10 critical rules + 4 integration points are validated automatically.
+- **Hook-based guardrails** — direct edits to `feature/` files are blocked unless an implementation skill is active; architecture rules are re-injected after context compaction.
+- **Parallel agent execution** — data, UI, and integration layers are built concurrently when possible.
+- **Comprehensive test generation** — fixtures, datasource, repository, viewmodel, UI, and end-to-end integration tests with Kover coverage.
+
+---
+
+## What's Available
+
+| Type | What it is | Examples |
+|------|------------|----------|
+| **Skills** | Multi-phase workflows that orchestrate work | `creating-kmp-feature`, `modifying-kmp-feature`, `ui-designer`, `verify-ui`, `using-design-system`, `bridging-swift-kotlin` |
+| **Agents** | Focused specialists spawned by skills/commands | data-layer, ui-layer, integration, code-reviewer, 6 test agents |
+| **Commands** | Direct slash-command utilities | `/feature-test`, `/feature-review`, `/features-health`, `/audit-spec`, `/coverage` |
+| **Hooks** | Silent guardrails on tool calls and sessions | `protect-feature-files.sh`, `reinject-on-compact.sh` |
 
 ---
 
@@ -32,14 +47,13 @@ KMPilot uses Claude Code with specialized skills, agents, and commands to automa
 
 New to AI-assisted development or KMPilot? Start here:
 
-**[[Getting-Started]]** - Learn what "features" are, understand Claude Code, skills, agents, and commands. Perfect for newcomers to AI-powered development.
+**[[Getting-Started]]** — Learn what "features" are in this project, understand how Claude Code skills, agents, commands, and hooks fit together, and watch a feature get built end-to-end.
 
 ---
 
 ## Next Steps
 
-- **New users**: Start with [[Getting-Started]] for essential background
-- Learn available tools in [[Skills]]
-- Explore [[Agents]] for detailed implementation agents
-- Check [[Workflows]] for complete feature creation workflow
-- See [[Project-Requirements]] for architectural patterns
+- **New users**: read [[Getting-Started]] first.
+- **Building a feature**: see [[Creating-KMP-Feature]] (or [[Modifying-KMP-Feature]] for changes).
+- **Designing UI first**: see [[Design-Pipeline]] for the `ui-designer` → implementation → `verify-ui` flow.
+- **Reference**: [[Skills]] · [[Agents]] · [[Commands]] · [[Hooks-and-Guardrails]] · [[Project-Requirements]] · [[Workflows]]
