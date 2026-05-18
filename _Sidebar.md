@@ -36,7 +36,7 @@
   - [[Coverage|Coverage]]
 
 - [[Design-Pipeline|Design Pipeline]]
-- [[Hooks-and-Guardrails|Hooks & Guardrails]]
+- [[Hooks-and-Guardrails|Hooks and Guardrails]]
 
 - [[Workflows|Workflows]]
   - [[Complete-Feature-Creation|Complete Feature Creation]]
