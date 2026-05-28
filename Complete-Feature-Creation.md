@@ -16,25 +16,25 @@ Phase 0: Context Discovery (auto)
 ✓ INIT_KOIN_PATH: composeApp/src/commonMain/kotlin/thisissadeghi/kmpilot/initKoin.kt
 ✓ NAV_HOST_PATH: composeApp/src/commonMain/kotlin/thisissadeghi/kmpilot/BaseAppNavHost.kt
 
-Phase 0.5: Design Artifact Detection
+Phase 1: Design Artifact Detection
 ✓ No blueprint for "productcatalog" → normal mode
 
-Phase 1: PRD Generation
+Phase 2: PRD Generation
 ✓ Generated: .claude/docs/productcatalog/prd.md
 → user approval required
 
-Phase 2: Task Generation
+Phase 3: Task Generation
 ✓ Generated: .claude/docs/productcatalog/tasks.md
 → user approval required
 
 Activate hook marker: touch /tmp/.claude-kmpilot-skill-active
 
-Phase 3: Implementation (parallel)
+Phase 4: Implementation (parallel)
 ✓ data-layer-agent complete (12 files created)
 ✓ ui-layer-agent  complete (8 files created)
 ✓ integration-agent complete (spec + 4 integration points)
 
-Phase 4: Cleanup
+Phase 5: Cleanup
 ✓ Removed prd.md, tasks.md, task-*.md
 ✓ Kept spec: .claude/docs/productcatalog/spec.md
 
@@ -65,7 +65,6 @@ feature/productcatalog/src/commonMain/kotlin/{pkg}/productcatalog/
 ```
 feature/productcatalog/src/commonMain/kotlin/{pkg}/productcatalog/
 ├── presentation/
-│   ├── ProductCatalogUiState.kt                  # 4 states
 │   ├── ProductCatalogUiModel.kt
 │   ├── ProductCatalogViewModel.kt                # uses setState { copy() }
 │   ├── ui/
@@ -94,16 +93,16 @@ Living spec:
 If a Stitch design blueprint exists at `.claude/docs/productcatalog/designs/productcatalog_blueprint.md` with `blueprintConsumed: false`:
 
 ```
-Phase 0.5: Design Artifact Detection
+Phase 1: Design Artifact Detection
 ✓ Blueprint found → entering design-aware mode
 
-Phase 3:
+Phase 4:
 ✓ XTheme updated (missing M3 roles added to both schemes)
 ✓ X-Component Constraint Check completed
 ✓ UI implemented from blueprint Component Tree
 ✓ Post-Implementation Checklist verified
 
-Phase 4:
+Phase 5:
 ✓ blueprintConsumed set to true in stitch-project.json
 ```
 

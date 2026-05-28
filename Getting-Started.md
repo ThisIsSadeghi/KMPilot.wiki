@@ -47,7 +47,6 @@ feature/{featurename}/
 │   ├── datasource/         # Interface + Impl
 │   └── repository/         # Interface + Impl
 ├── presentation/           # UI layer
-│   ├── {Feature}UiState.kt
 │   ├── {Feature}UiModel.kt
 │   ├── {Feature}ViewModel.kt
 │   ├── ui/
@@ -141,7 +140,7 @@ creating-kmp-feature
 
 ```bash
 /feature-test login            # generate fixtures + tests + coverage
-/feature-review dashboard      # 10 rules + 4 integration points + spec
+/feature-review dashboard      # 11 rules + 4 integration points + spec
 /features-health               # snapshot of spec/tests/review per feature
 /audit-spec login              # generate spec from code
 /audit-spec login --compare    # detect drift
@@ -185,7 +184,7 @@ Use /creating-kmp-feature or /modifying-kmp-feature skill first.
    stitch-project.json   blueprintConsumed=true  features.*.verification
 ```
 
-The `ui-designer` skill produces a **Compose Implementation Blueprint**. The implementation skills auto-detect it (Phase 0.5) and enter **design-aware mode** — updating `XTheme`, applying X-component constraint checks, and walking the blueprint's Post-Implementation Checklist. Then `verify-ui` audits the result against the persisted Stitch HTML.
+The `ui-designer` skill produces a **Compose Implementation Blueprint**. The implementation skills auto-detect it (Design Artifact Detection) and enter **design-aware mode** — updating `XTheme`, applying X-component constraint checks, and walking the blueprint's Post-Implementation Checklist. Then `verify-ui` audits the result against the persisted Stitch HTML.
 
 Each skill is independently invocable; the only glue is the **blueprint contract** (`blueprintConsumed` flag).
 
@@ -207,15 +206,15 @@ Each skill is independently invocable; the only glue is the **blueprint contract
 
 **Phase 0** — Detects `PKG_PREFIX`, `INIT_KOIN_PATH`, `NAV_HOST_PATH` from the existing repo.
 
-**Phase 0.5** — No Stitch blueprint for `booklibrary` → normal mode.
+**Phase 1** — Design Artifact Detection: no Stitch blueprint for `booklibrary` → normal mode.
 
-**Phase 1** — Writes `.claude/docs/booklibrary/prd.md`.
+**Phase 2** — Writes `.claude/docs/booklibrary/prd.md`.
 *→ user approval required*
 
-**Phase 2** — Writes `.claude/docs/booklibrary/tasks.md`.
+**Phase 3** — Writes `.claude/docs/booklibrary/tasks.md`.
 *→ user approval required*
 
-**Phase 3** — Activates the hook marker, spawns three agents in parallel:
+**Phase 4** — Activates the hook marker, spawns three agents in parallel:
 
 ```
 data-layer-agent    [████████████] Building API layer
@@ -223,7 +222,7 @@ ui-layer-agent      [████████████] Building screens
 integration-agent              [████████████] Wiring DI + nav + spec
 ```
 
-**Phase 4** — Removes PRD/tasks (ephemeral), keeps `spec.md`, removes hook marker.
+**Phase 5** — Removes PRD/tasks (ephemeral), keeps `spec.md`, removes hook marker.
 
 **Done.** Working feature, ready to navigate to.
 

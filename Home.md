@@ -25,7 +25,7 @@ KMPilot uses Claude Code with specialized **skills**, **sub-agents**, **slash co
 - **Spec-first development** — every feature has a living `spec.md`; the spec is updated *before* code is changed.
 - **Design pipeline** — `ui-designer` produces a Stitch design + Compose blueprint, implementation skills auto-detect it and enter design-aware mode, `verify-ui` audits the result.
 - **Zero-config context discovery** — package prefix, Koin init path and NavHost path are detected from the existing code.
-- **Clean Architecture enforcement** — 10 critical rules + 4 integration points are validated automatically.
+- **Clean Architecture enforcement** — 11 critical rules + 4 integration points are validated automatically.
 - **Hook-based guardrails** — direct edits to `feature/` files are blocked unless an implementation skill is active; architecture rules are re-injected after context compaction.
 - **Parallel agent execution** — data, UI, and integration layers are built concurrently when possible.
 - **Comprehensive test generation** — fixtures, datasource, repository, viewmodel, UI, and end-to-end integration tests with Kover coverage.

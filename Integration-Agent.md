@@ -1,6 +1,6 @@
 # Integration Agent
 
-Completes the 4 integration points and generates the living specification. Invoked by `creating-kmp-feature` skill in Phase 3, after data + UI agents finish.
+Completes the 4 integration points and generates the living specification. Invoked by `creating-kmp-feature` skill in Phase 4 (Implementation), after data + UI agents finish.
 
 **Model:** `sonnet` · **Color:** green · **Allowed tools:** Read, Write, Edit, Glob, Grep, `./gradlew`
 

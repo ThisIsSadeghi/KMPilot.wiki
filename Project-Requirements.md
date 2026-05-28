@@ -27,17 +27,17 @@ KMPilot/
             │   └── repository/
             ├── presentation/
             │   ├── {Feature}ViewModel.kt    # flat — no viewmodel/ subdir
-            │   ├── {Feature}UiState.kt
             │   ├── {Feature}UiModel.kt
             │   ├── ui/
-            │   │   ├── {Feature}Screen.kt   # Screen + ScreenRoot + state routing
-            │   │   └── components/          # self-contained UI units
+            │   │   ├── {Feature}Screen.kt   # 5-slot allowlist only (see UI File Organization)
+            │   │   ├── {Feature}Utils.kt    # optional — non-@Composable helpers
+            │   │   └── components/          # one file per @Composable (incl. {Feature}Content.kt)
             │   └── navigation/
             └── di/
                 └── {Feature}Modules.kt
 ```
 
-## 10 Critical Rules
+## 11 Critical Rules
 
 ### 1. Interface + Impl
 
@@ -67,22 +67,27 @@ suspend fun login(req: LoginRequest): Result<LoginResponse>
 
 ```kotlin
 // ✅
-_uiState.setState { copy(isLoading = true) }
+_uiModel.setState { copy(isLoading = true) }
 
 // ❌
-_uiState.value = _uiState.value.copy(isLoading = true)
+_uiModel.value = _uiModel.value.copy(isLoading = true)
 ```
 
 ### 4. 4 UI States — Uninitialized / Loading / Success / Failed
 
+The four states come from the **generic** `UiState<T>` in `:core:common` — there is no per-feature `*UiState.kt` (see Rule 11). Each async operation gets one `UiState<DTO>` slot on the `*UiModel`, and the ViewModel must handle all four cases:
+
 ```kotlin
-// ✅
-sealed interface LoginUiState : UiState {
-    data object Uninitialized : LoginUiState
-    data object Loading       : LoginUiState
-    data class  Success(val token: String) : LoginUiState
-    data class  Failed(val error: ErrorModel) : LoginUiState
+// In core/common — provided, not regenerated per feature:
+sealed interface UiState<out T> {
+    data object Uninitialized : UiState<Nothing>
+    data object Loading       : UiState<Nothing>
+    data class  Success<T>(val data: T) : UiState<T>
+    data class  Failed(val error: ErrorModel) : UiState<Nothing>
 }
+
+// In the feature — DTO-typed slot on the single UiModel:
+val loginState: UiState<LoginResponse> = UiState.Uninitialized
 ```
 
 ### 5. X-components only in features (no Material3)
@@ -106,7 +111,7 @@ Scaffold(topBar = { TopAppBar(title = { Text("Login") }) }) {
 
 ```kotlin
 // ✅
-data class ProductListUiState(val products: ImmutableList<ProductUiModel>)
+data class ProductListUiModel(val products: ImmutableList<Product> = persistentListOf())
 setState { copy(products = products.toImmutableList()) }
 ```
 
@@ -167,6 +172,21 @@ fun DashboardScreen(
 // ❌
 @Composable
 fun DashboardScreen(navController: NavController) { ... }
+```
+
+### 11. Single UiModel + DTO-wrapped UiState
+
+`*UiModel` is the **only** presentation state container — there is no `*UiState.kt` file. It holds plain UI fields plus one `UiState<DTO>` slot per async operation, where the DTO is the data-layer model (use `UiState<Unit>` for void ops). The repository returns `Either<DTO>` directly; the data layer never imports from `presentation`. UI-derived display values are sibling fields on `*UiModel`, never mirror DTO types.
+
+```kotlin
+// ✅ one container, DTOs inside UiState
+data class DashboardUiModel(
+    val searchQuery: String = "",                                     // plain UI field
+    val dataState: UiState<DashboardResponse> = UiState.Uninitialized, // UiState<DTO> from data/model/
+    val submitState: UiState<Unit> = UiState.Uninitialized,           // UiState<Unit> for void ops
+)
+
+// ❌ separate *UiState.kt file, or presentation-layer mirror of a DTO
 ```
 
 ## 4 Integration Points
@@ -253,18 +273,35 @@ client.get("/products/123")
 // Screen — ViewModel wrapper (NOT tested)
 @Composable
 fun FeatureScreen(viewModel: FeatureViewModel, onBackClick: () -> Unit) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    FeatureScreenRoot(uiState, onBackClick, viewModel::retry)
+    val uiModel by viewModel.uiModel.collectAsStateWithLifecycle()
+    FeatureScreenRoot(uiModel, onBackClick, viewModel::retry)
 }
 
 // ScreenRoot — ViewModel-independent (TESTABLE)
 @Composable
-fun FeatureScreenRoot(uiState: UiState, onBackClick: () -> Unit, onRetry: () -> Unit) {
-    // X-components only
+fun FeatureScreenRoot(uiModel: FeatureUiModel, onBackClick: () -> Unit, onRetry: () -> Unit) {
+    // X-components only; route on uiModel.{slot}State for async slots
 }
 ```
 
 UI tests target `ScreenRoot`. See [[Test-UI]].
+
+## UI File Organization (Strict Allowlist)
+
+`{Feature}Screen.kt` has a **fixed allowlist** of top-level `@Composable fun` declarations — nothing else is permitted at file scope (this is a lint-checked structural rule, not a judgment call):
+
+| # | Name | Visibility | Required? |
+|---|------|------------|-----------|
+| 1 | `{Feature}Screen` | public | Always — ViewModel wrapper |
+| 2 | `{Feature}ScreenRoot` | public | Always — owns state routing |
+| 3 | `LoadingContent` | private | Optional — only if the design specifies a dedicated loading screen |
+| 4 | `FailedContent` | private | Optional — only if the design specifies a dedicated failure screen |
+| 5 | `EmptyContent` | private | Optional — only if the design specifies a dedicated empty screen |
+
+Everything else lives **one file per composable** under `presentation/ui/components/` — including `{Feature}Content.kt` (the success-state / form composable), which is **never** inlined into `Screen.kt`.
+
+- **Non-`@Composable` helpers** (formatters, validators, mappers) go in `presentation/ui/{Feature}Utils.kt`, never under `components/`.
+- **`@Preview` composables** live in the same file as the composable they preview (marked `private`, wrapped in `XTheme`) and are exempt from the allowlist. Use the import `androidx.compose.ui.tooling.preview.Preview` (CMP 1.11.0+, available from `commonMain`) — the older `org.jetbrains.compose.ui.tooling.preview.Preview` is deprecated.
 
 ## Where to Find the Source of Truth
 

@@ -13,16 +13,16 @@ End-to-end orchestration for building a brand new feature: PRD → tasks → par
 ## Workflow
 
 ```
-Phase 0  →  Phase 0.5  →  Phase 1  →  [USER CONFIRMS]
+Phase 0  →  Phase 1  →  Phase 2  →  [USER CONFIRMS]
                                         │
                                         ▼
-                                   Phase 2  →  [USER CONFIRMS]
+                                   Phase 3  →  [USER CONFIRMS]
                                         │
                                         ▼
                               Activate hook marker
                                         │
                                         ▼
-                                   Phase 3  →  Phase 4  →  Remove marker  →  Done
+                                   Phase 4  →  Phase 5  →  Remove marker  →  Done
 ```
 
 ### Phase 0 — Context Discovery (auto)
@@ -36,7 +36,7 @@ Detects, from the existing codebase:
 
 No user input required.
 
-### Phase 0.5 — Design Artifact Detection
+### Phase 1 — Design Artifact Detection
 
 Looks for a Stitch design blueprint:
 
@@ -49,24 +49,24 @@ Looks for a Stitch design blueprint:
 | Yes | `true` | Normal — already consumed |
 | No | N/A | Normal |
 
-In design-aware mode, the blueprint's Pre-Implementation Contract auto-populates the UI section of the PRD in Phase 1.
+In design-aware mode, the blueprint's Pre-Implementation Contract auto-populates the UI section of the PRD in Phase 2.
 
-### Phase 1 — PRD Generation
+### Phase 2 — PRD Generation
 
 Analyses the request, picks the simple or complex template (`templates/prd-simple.md` or `prd-complex.md`), writes `.claude/docs/{featurename}/prd.md`, and **waits for user approval**.
 
-### Phase 2 — Task Generation
+### Phase 3 — Task Generation
 
 Breaks the PRD into agent-assigned tasks using `templates/task-template.md`, writes `tasks.md` plus individual `task-*.md` files, and **waits for user approval**.
 
-### Phase 3 — Implementation
+### Phase 4 — Implementation
 
 Three agents execute the work; **parallel is the recommended pattern**:
 
 | Agent | Layer | Runs |
 |-------|-------|------|
 | `data-layer-agent` | Models, Resources, DataSource, Repository, build.gradle.kts | First or parallel |
-| `ui-layer-agent` | UiState, UiModel, ViewModel, Screen + ScreenRoot, navigation | First or parallel |
+| `ui-layer-agent` | UiModel (single container), ViewModel, Screen + ScreenRoot, components (1/file + @Preview), navigation | First or parallel |
 | `integration-agent` | DI module + 4 integration points + `spec.md` | Last (after data + UI) |
 
 Before any feature edit the skill activates the hook marker:
@@ -75,7 +75,7 @@ Before any feature edit the skill activates the hook marker:
 touch /tmp/.claude-kmpilot-skill-active
 ```
 
-### Phase 4 — Cleanup
+### Phase 5 — Cleanup
 
 1. Verify `spec.md` exists.
 2. Remove `prd.md` + `tasks.md` + `task-*.md` (they're ephemeral; `spec.md` is permanent).
@@ -88,7 +88,7 @@ touch /tmp/.claude-kmpilot-skill-active
 
 ## Critical Rules
 
-1. **User approval required** after Phase 1 (PRD) and Phase 2 (tasks). Never skip.
+1. **User approval required** after Phase 2 (PRD) and Phase 3 (tasks). Never skip.
 2. **Documentation lives at** `.claude/docs/{featurename}/`. PRD/tasks are ephemeral, `spec.md` is permanent.
 3. **Validate build after each layer**:
    ```bash
@@ -111,6 +111,7 @@ On build failure, layer-specific troubleshooting docs are loaded on demand:
 - UI layer implemented
 - Integration complete (4 points)
 - Build passing + ktlint formatted
+- @Preview composables present in UI files
 - Living spec: .claude/docs/{featurename}/spec.md
 - Ephemeral artifacts cleaned
 {Design-aware: "- blueprintConsumed set to true in stitch-project.json"}
@@ -131,12 +132,12 @@ Generates: ViewModel, Screen, Navigation, DI module — no DataSource/Repository
 > Create product catalog with list, search, and detail screens
 > GET /api/products → { id, name, price, imageUrl }
 ```
-Generates: Models, Ktor Resources, DataSource, Repository, UiState, UiModel, ViewModels, Screens, Navigation, DI module.
+Generates: Models, Ktor Resources, DataSource, Repository, UiModel, ViewModels, Screens, Navigation, DI module.
 
 ### Design-aware
 ```
 > /ui-designer mywidget    # produces blueprint
-> /creating-kmp-feature    # Phase 0.5 detects the blueprint and implements design-aware
+> /creating-kmp-feature    # Phase 1 detects the blueprint and implements design-aware
 ```
 See [[Design-Pipeline]] for the full design → implement → verify flow.
 

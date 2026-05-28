@@ -51,9 +51,9 @@ Every screen comes in a pair:
 // Screen — ViewModel wrapper (NOT tested directly)
 @Composable
 fun FeatureScreen(viewModel: FeatureViewModel, onBackClick: () -> Unit) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val uiModel by viewModel.uiModel.collectAsStateWithLifecycle()
     FeatureScreenRoot(
-        uiState = uiState,
+        uiModel = uiModel,
         onBackClick = onBackClick,
         onRetry = viewModel::retry,
     )
@@ -62,7 +62,7 @@ fun FeatureScreen(viewModel: FeatureViewModel, onBackClick: () -> Unit) {
 // ScreenRoot — ViewModel-independent (TESTABLE)
 @Composable
 fun FeatureScreenRoot(
-    uiState: FeatureUiModel,
+    uiModel: FeatureUiModel,
     onBackClick: () -> Unit,
     onRetry: () -> Unit,
 ) {

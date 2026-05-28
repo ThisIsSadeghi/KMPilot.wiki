@@ -24,6 +24,8 @@ Each skill is independently invocable — **no skill calls another skill**. You 
 | `.claude/docs/{featurename}/designs/{featurename}_blueprint.md` | `ui-designer` writes, implementation skills read | The Compose Implementation Blueprint: Pre-Implementation Contract (Color Audit + Component Overrides) + Component Tree + Post-Implementation Checklist. |
 | `.claude/docs/{featurename}/designs/extracted/stitch_{state}.html` | `ui-designer` downloads, `verify-ui` reuses | Raw Stitch HTML for success / loading / failed / empty states. Stitch URLs are single-use, so files are persisted. |
 | `.claude/docs/{featurename}/designs/extracted/tokens_{state}.md` | `ui-designer` extracts, `verify-ui` reuses | Token inventory produced by `extract_tokens.py` (Tailwind class → dp/sp/color/% conversion). |
+| `.claude/docs/{featurename}/designs/extracted/icons.json` | `ui-designer` generates (manifest), implementation materializes XMLs, `verify-ui` audits | Icons manifest produced by `download_assets.py --type icons`. Drives icon-XML materialization in design-aware mode and the Icons Manifest Audit in `verify-ui`. |
+| `.claude/docs/{featurename}/designs/extracted/images.json` | `ui-designer` generates (manifest), implementation materializes assets, `verify-ui` audits | Images manifest produced by `download_assets.py --type images`. Drives raster-asset materialization and the Images Manifest Audit. |
 | `.claude/docs/{featurename}/designs/{featurename}_audit.md` | `verify-ui` | Audit report (mismatch blocks only, no OK rows). |
 
 ### `blueprintConsumed` lifecycle
@@ -50,9 +52,15 @@ In design-aware mode the implementation skill:
 4. **Walks the Post-Implementation Checklist** in the blueprint before declaring done.
 5. Marks `blueprintConsumed: true` in `stitch-project.json`.
 
-## Shared State Screens
+## Optional States & Shared State Screens
 
-`ui-designer` Project Init creates **shared** Loading and Failed screens once per project. Every feature reuses these IDs — there's only one Loading screen and one Failed screen for the entire project. The IDs live at `stitch-project.json.sharedStateScreens.{loading,failed}.screenId`.
+Only the **success** state is mandatory per feature. Loading / Failed / Empty are **user-selected** at design time:
+
+- **Loading / Failed** — opt-in, and **shared** across the whole project. Project Init does **not** generate them; they're designed **lazily** by the first feature that opts in, then every later feature reuses the same IDs (`stitch-project.json.sharedStateScreens.{loading,failed}.screenId`).
+- **Empty** — opt-in **and** only offered for list-based features; designed per-feature.
+- **Skipped states** get no design reference: no screenshot, no token inventory. The blueprint marks them "Skipped". Implementation still handles all four UI states (Rule 4) — just without a design to match.
+
+The selected states are recorded at `stitch-project.json.features[featurename].states = { loading, failed, empty }`. `verify-ui` audits only the states that are `true`.
 
 ## Cross-Screen Chrome Consistency
 
@@ -69,8 +77,8 @@ When designing a new feature, `ui-designer` snapshots the existing approved feat
 
 # 2. Implement
 /creating-kmp-feature
-# Phase 0.5 detects the blueprint
-# Phase 3 implements design-aware
+# Design Artifact Detection finds the blueprint
+# Implementation runs design-aware
 # → stitch-project.json: features.myfeature.blueprintConsumed = true
 
 # 3. Verify
@@ -93,7 +101,7 @@ Each skill is a self-contained tool with a clear contract on the shared artifact
 
 - [[UI-Designer]] — Phase-by-phase Stitch workflow
 - [[Verify-UI]] — Token audit + X-components compliance details
-- [[Creating-KMP-Feature]] — Design-aware Phase 0.5
-- [[Modifying-KMP-Feature]] — Design-aware step 2.5
+- [[Creating-KMP-Feature]] — Design-aware Design Artifact Detection (Phase 1)
+- [[Modifying-KMP-Feature]] — Design-aware Design Artifact Detection
 
 Back to [[Home]]

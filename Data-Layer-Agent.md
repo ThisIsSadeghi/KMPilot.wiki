@@ -1,6 +1,6 @@
 # Data Layer Agent
 
-Implements the data layer for KMP features. Invoked by `creating-kmp-feature` skill in Phase 3.
+Implements the data layer for KMP features. Invoked by `creating-kmp-feature` skill in Phase 4 (Implementation).
 
 **Model:** `sonnet` · **Color:** blue · **Allowed tools:** Read, Write, Edit, Glob, Grep, `./gradlew`
 

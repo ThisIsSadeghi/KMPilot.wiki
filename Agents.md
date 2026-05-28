@@ -9,7 +9,7 @@ Specialized sub-agents spawned by skills or commands to handle focused tasks. Ea
 | Agent | Purpose | Invoked By |
 |-------|---------|------------|
 | `data-layer-agent` | Data layer (models, Ktor Resources, DataSource, Repository) | `creating-kmp-feature` |
-| `ui-layer-agent` | UI layer (UiState, UiModel, ViewModel, Screen + ScreenRoot, navigation) | `creating-kmp-feature` |
+| `ui-layer-agent` | UI layer (single UiModel, ViewModel, Screen + ScreenRoot, navigation) | `creating-kmp-feature` |
 | `integration-agent` | DI module + 4 integration points + spec.md generation | `creating-kmp-feature` |
 | `test-fixtures` | Domain + UI fixtures (`{Feature}Fixtures` and `{Feature}UiFixtures`) | `/feature-test` |
 | `test-datasource` | MockEngine DataSource tests | `/feature-test` |
@@ -23,7 +23,7 @@ All agents share base instructions in `.claude/agents/_base/common.md` (build va
 
 ## Feature Development Agents
 
-These three agents implement Clean Architecture layers in parallel during Phase 3 of `creating-kmp-feature`.
+These three agents implement Clean Architecture layers in parallel during Phase 4 (Implementation) of `creating-kmp-feature`.
 
 ### `data-layer-agent`
 
@@ -44,11 +44,11 @@ See: [[Data-Layer-Agent]]
 Builds the presentation layer.
 
 **Generates:**
-- `{Feature}UiState.kt` (sealed interface, 4 states)
-- `{Feature}UiModel.kt` (presentation model)
-- `{Feature}ViewModel.kt` using `setState { copy() }`
-- `presentation/ui/{Feature}Screen.kt` — Screen + ScreenRoot + state routing
-- `presentation/ui/components/` — self-contained UI units
+- `{Feature}UiModel.kt` — the single state container (plain fields + `UiState<DTO>` slots; no `*UiState.kt`, Rule 11)
+- `{Feature}ViewModel.kt` using `setState { copy() }`, exposing `val uiModel: StateFlow<…>`
+- `presentation/ui/{Feature}Screen.kt` — 5-slot allowlist only (Screen, ScreenRoot, optional state shells)
+- `presentation/ui/components/` — one file per `@Composable`, including `{Feature}Content.kt`, each with a co-located `@Preview`
+- `presentation/ui/{Feature}Utils.kt` — optional non-`@Composable` helpers
 - `presentation/navigation/` — `@Serializable` Route + `NavGraphBuilder.{featurename}(…)` extension
 
 See: [[UI-Layer-Agent]]
@@ -79,7 +79,7 @@ See: [[Testing-Agents]] | [[Feature-Test]]
 
 ### `code-reviewer`
 
-Reviews a feature against the 10 critical rules, 4 integration points, and the feature's spec (if one exists). Produces `.claude/docs/{featurename}/review.md` and `fixes.md`.
+Reviews a feature against the 11 critical rules, 4 integration points, the UI file-organization allowlist, and the feature's spec (if one exists). Produces `.claude/docs/{featurename}/review.md` and `fixes.md`.
 
 See: [[Code-Reviewer]] | [[Feature-Review]]
 

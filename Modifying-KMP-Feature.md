@@ -35,19 +35,19 @@ to generate one, then re-invoke /modifying-kmp-feature.
 
 The skill does **not** auto-invoke `/audit-spec` — you control the pipeline.
 
-### 2.5. Design Artifact Detection
+### 3. Design Artifact Detection
 
-Same logic as `/creating-kmp-feature` Phase 0.5. If a blueprint exists and `blueprintConsumed == false`, enters **design-aware mode**. See [[Design-Pipeline]].
+Same logic as `/creating-kmp-feature`'s Design Artifact Detection phase. If a blueprint exists and `blueprintConsumed == false`, enters **design-aware mode**. See [[Design-Pipeline]].
 
-### 3. Understand
+### 4. Understand
 
 Reads the spec's Requirements, Architecture, State Management, and Navigation sections.
 
-### 4. Plan
+### 5. Plan
 
 Determines which layers are affected (data, UI, integration). Loads layer-specific architecture references on demand. In design-aware mode, plans XTheme updates first (from the blueprint's Color Audit) and reads the blueprint's Component Tree.
 
-### 5. Draft spec changes
+### 6. Draft spec changes
 
 Proposes updates in **diff format**:
 
@@ -65,7 +65,7 @@ Proposes updates in **diff format**:
 {why these changes are needed}
 ```
 
-### 6. Review Gate (REQUIRED)
+### 7. Review Gate (REQUIRED)
 
 The user **must** choose one of:
 
@@ -79,9 +79,13 @@ This step is never skipped. Approving the spec *before* code change means:
 - Spec authority is maintained — the spec is updated intentionally, not as an afterthought.
 - Failed implementations don't leave a partially-updated spec behind.
 
-### 7. Implement
+### 8. Implement
 
 The skill activates the hook marker (`touch /tmp/.claude-kmpilot-skill-active`) and applies the changes following the patterns in `_shared/patterns.md`. For UI changes, the component-mapping reference from `using-design-system` is loaded.
+
+**UI file layout (strict allowlist).** When adding or moving composables: `{Feature}Screen.kt` accepts only the 5 allowlist names (`Screen`, `ScreenRoot`, and optionally `LoadingContent`/`FailedContent`/`EmptyContent`); every other composable — including `{Feature}Content` — lives one-per-file under `presentation/ui/components/`; non-composable helpers go in `presentation/ui/{Feature}Utils.kt`. See [[Project-Requirements]] → UI File Organization.
+
+**Previews (mandatory for new components).** When the modification adds a new component, the skill also (1) ensures the feature `build.gradle.kts` has `libs.compose.ui.tooling.preview` + `androidRuntimeClasspath(libs.compose.ui.tooling)`, and (2) generates a co-located `private` `@Preview` wrapped in `XTheme`, using the import `androidx.compose.ui.tooling.preview.Preview` (never the deprecated `org.jetbrains.compose…`).
 
 **Design-aware branch.** Implements in this order:
 
@@ -97,14 +101,14 @@ The skill activates the hook marker (`touch /tmp/.claude-kmpilot-skill-active`) 
 3. **Component implementation** — implements UI from the blueprint's Component Tree using design screenshots only as visual cross-reference.
 4. **Post-Implementation Checklist** — walks every item in the blueprint's Post-Implementation Checklist before declaring done.
 
-### 8. Validate build
+### 9. Validate build
 
 ```bash
 ./gradlew :feature:{featurename}:assembleAndroidMain
 ./gradlew :feature:{featurename}:ktlintFormat
 ```
 
-### 9. Update specification
+### 10. Update specification
 
 Apply the **approved** spec changes (don't regenerate from scratch). Add a changelog entry:
 

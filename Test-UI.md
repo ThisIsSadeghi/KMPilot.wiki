@@ -16,14 +16,14 @@ feature/{name}/src/commonTest/kotlin/{pkg}/{name}/presentation/ui/{Feature}Scree
 | Composable | Tested? |
 |------------|---------|
 | `{Feature}Screen` | NO — it's a ViewModel wrapper |
-| `{Feature}ScreenRoot` | YES — ViewModel-independent, takes `UiState` + callbacks |
+| `{Feature}ScreenRoot` | YES — ViewModel-independent, takes `uiModel: {Feature}UiModel` + callbacks |
 
 ```kotlin
 // NOT TESTED
 @Composable fun DashboardScreen(viewModel: DashboardViewModel, ...) { ... }
 
 // THIS IS TESTED
-@Composable fun DashboardScreenRoot(uiState: DashboardUiModel, onRetry: () -> Unit, ...) { ... }
+@Composable fun DashboardScreenRoot(uiModel: DashboardUiModel, onRetry: () -> Unit, ...) { ... }
 ```
 
 ## What It Tests
@@ -47,7 +47,7 @@ class DashboardScreenTest {
         setContent {
             MaterialTheme {
                 DashboardScreenRoot(
-                    uiState = DashboardUiFixtures.createLoadingState(),
+                    uiModel = DashboardUiFixtures.createLoadingState(),
                     onBackClick = {},
                     onRetry = {},
                 )
@@ -62,7 +62,7 @@ class DashboardScreenTest {
         setContent {
             MaterialTheme {
                 DashboardScreenRoot(
-                    uiState = DashboardUiFixtures.createSuccessState(entities),
+                    uiModel = DashboardUiFixtures.createSuccessState(entities),
                     onBackClick = {},
                     onRetry = {},
                 )
@@ -75,7 +75,7 @@ class DashboardScreenTest {
     fun `shows network error message and retry button`() = runComposeUiTest {
         setContent {
             DashboardScreenRoot(
-                uiState = DashboardUiFixtures.createNetworkErrorState(),
+                uiModel = DashboardUiFixtures.createNetworkErrorState(),
                 onBackClick = {},
                 onRetry = {},
             )
@@ -89,7 +89,7 @@ class DashboardScreenTest {
         var retryCalled = false
         setContent {
             DashboardScreenRoot(
-                uiState = DashboardUiFixtures.createNetworkErrorState(),
+                uiModel = DashboardUiFixtures.createNetworkErrorState(),
                 onBackClick = {},
                 onRetry = { retryCalled = true },
             )

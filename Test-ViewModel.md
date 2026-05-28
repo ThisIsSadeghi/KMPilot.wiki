@@ -70,16 +70,16 @@ class DashboardViewModelTest {
             DashboardFixtures.createSuccessDashboardList()
         createViewModel()
 
-        viewModel.uiModelState.test {
+        viewModel.uiModel.test {
             var current = awaitItem()
-            if (current.state is UiState.Uninitialized) current = awaitItem()
-            assertTrue(current.state is UiState.Loading)
+            if (current.dataState is UiState.Uninitialized) current = awaitItem()
+            assertTrue(current.dataState is UiState.Loading)
 
             advanceUntilIdle()
 
             current = awaitItem()
-            assertTrue(current.state is UiState.Success)
-            assertEquals(3, (current.state as UiState.Success).value.size)
+            assertTrue(current.dataState is UiState.Success)
+            assertEquals(3, (current.dataState as UiState.Success).value.size)
 
             cancelAndIgnoreRemainingEvents()
         }
@@ -94,16 +94,16 @@ class DashboardViewModelTest {
         )
         createViewModel()
 
-        viewModel.uiModelState.test {
+        viewModel.uiModel.test {
             var current = awaitItem()
-            while (current.state !is UiState.Failed) {
+            while (current.dataState !is UiState.Failed) {
                 advanceUntilIdle()
                 current = awaitItem()
             }
             viewModel.retry()
             advanceUntilIdle()
             current = expectMostRecentItem()
-            assertTrue(current.state is UiState.Success)
+            assertTrue(current.dataState is UiState.Success)
 
             cancelAndIgnoreRemainingEvents()
         }
@@ -115,7 +115,7 @@ class DashboardViewModelTest {
         everySuspend { repository.performAction(any()) } returns Either.Success(Unit)
         createViewModel()
 
-        viewModel.uiModelState.test {
+        viewModel.uiModel.test {
             skipItems(1)
             viewModel.onAction("test-param")
             advanceUntilIdle()
@@ -131,7 +131,7 @@ class DashboardViewModelTest {
 ```kotlin
 cancelAndIgnoreRemainingEvents()
 skipItems(1)
-while (current.state !is UiState.Success) { current = awaitItem() }
+while (current.dataState !is UiState.Success) { current = awaitItem() }
 expectNoEvents()
 ```
 

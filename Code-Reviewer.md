@@ -15,18 +15,32 @@ Reviews feature implementations against architecture rules and spec compliance.
 ```
 Glob: feature/{featurename}/**/*.kt
 Read: .claude/docs/{featurename}/spec.md (if exists)
+Read: .claude/docs/{featurename}/designs/{featurename}_blueprint.md (if exists)
+Read: .claude/docs/_project/stitch-project.json (if exists; for blueprintConsumed)
 ```
 
 If the feature isn't found → error and stop.
 If the spec is missing → continue and note in the review, recommend `/audit-spec {featurename}`.
+If the blueprint is missing → skip the Design-Aware checks.
 
-### Phase 2 — Architecture Rules (grep-first)
+### Phase 2 — Rule 11 Guardrail (grep gate, runs first)
+
+Two cheap greps catch the most common architectural mistake; both must return empty:
+
+```bash
+grep -rEn 'import\s+\S+\.presentation\.' feature/{featurename}/src/commonMain/kotlin/**/data/   # data → presentation import
+find feature/{featurename}/src/commonMain/kotlin -name '*UiState.kt'                             # forbidden *UiState.kt file
+```
+
+Either match → **Critical (P1)** under Rule 11. The rest of the review still completes.
+
+### Phase 3 — Architecture Rules (grep-first)
 
 | # | Rule | Check pattern |
 |---|------|---------------|
 | 1 | Interface + Impl | `Glob datasource/*.kt` → expect 2+ files |
 | 2 | Either<T> | `Grep suspend fun.*:.*Either<` |
-| 3 | setState | `Grep _state\.value\s*=` → 0; `Grep setState\s*\{` → 1+ |
+| 3 | setState | `Grep _uiModel\.value\s*=` → 0; `Grep setState\s*\{` → 1+ |
 | 4 | 4 UI States | Read Screen, verify Uninitialized/Loading/Success/Failed |
 | 5 | X-Components | `Grep` Material3 component imports → 0 |
 | 6 | ImmutableList | `Grep toImmutableList()` in UiModel |
@@ -34,8 +48,12 @@ If the spec is missing → continue and note in the review, recommend `/audit-sp
 | 8 | DI Binding | `Grep singleOf.*bind<` in Modules.kt |
 | 9 | No UseCases | `Grep UseCase` → 0 |
 | 10 | Callbacks | Read Screen params → no `navController` |
+| 11 | Single UiModel + DTO-wrapped UiState | exactly one `*UiModel.kt`, zero `*UiState.kt`; each `UiState<T>` slot's `T` is a `data/model/` DTO or `Unit`; repo returns `Either<DTO>` |
+| UI File Org | `Screen.kt` allowlist (Screen/ScreenRoot + optional state shells); `{Feature}Content` + sub-components one-per-file under `components/`; `@Preview` exempt |
+| Utility placement | non-`@Composable` helpers in `{Feature}Utils.kt`, never under `components/` |
+| Preview import | flag `org.jetbrains.compose.ui.tooling.preview.Preview`; require `androidx.compose.ui.tooling.preview.Preview` |
 
-### Phase 3 — Integration Points (parallel grep)
+### Phase 4 — Integration Points (parallel grep)
 
 | # | File | Pattern |
 |---|------|---------|
@@ -44,14 +62,24 @@ If the spec is missing → continue and note in the review, recommend `/audit-sp
 | 3 | `initKoin.kt` | `{Feature}Modules.initialize()` |
 | 4 | `BaseAppNavHost.kt` | `{featurename}(` |
 
-### Phase 4 — Spec Compliance (if spec exists)
+### Phase 5 — Spec Compliance (if spec exists)
 
 Compares implementation against `spec.md`:
 
 - Data models — spec vs `model/*.kt`
 - Interfaces — spec methods vs actual
-- State — spec `UiState` vs actual
+- State — spec `UiModel` (fields + `UiState<DTO>` slots) vs actual
 - Navigation — spec callbacks vs actual
+
+### Phase 6 — Design-Aware Compliance (if blueprint exists)
+
+When a blueprint was found in Phase 1:
+
+- **Blueprint consumed** — `features.{featurename}.blueprintConsumed == true` (a `false` flag with a blueprint present → Warning: design pipeline skipped)
+- **Component coverage** — every blueprint component maps to a file/composable; missing → Warning
+- **Theme alignment** — blueprint XTheme color/shape updates present in `XTheme.kt`; drift → Warning
+
+Skipped silently if no blueprint or `blueprintConsumed` is already `true`.
 
 ## Output Files
 
@@ -73,7 +101,7 @@ Compares implementation against `spec.md`:
 | State | ✅ / ⚠️ | ... |
 | Navigation | ✅ / ⚠️ | ... |
 
-## Rules (1-10)
+## Rules (1-11)
 ### ✅ / ❌ Rule N: {Name}
 **Files:** path:line
 **Findings:** ...

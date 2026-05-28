@@ -9,10 +9,15 @@ Verify a feature's UI implementation matches the Stitch design at the **token le
 
 ## Prerequisites
 
+- **Python 3** on `PATH` (preflight runs `python3 --version`; used by `extract_tokens.py`). Missing → the skill stops with install instructions.
 - Feature implemented and build passing.
 - `.claude/docs/_project/stitch-project.json` contains a `features[{featurename}]` entry.
 
-If either prerequisite fails, the skill stops and tells you.
+If any prerequisite fails, the skill stops and tells you.
+
+### Which states get audited
+
+The audit always covers **success**. Loading / Failed / Empty are audited **only** when `features[{featurename}].states.{state} == true` — i.e. only the states selected during design. Skipped states are not downloaded, extracted, or audited. (For legacy entries without a `states` field, it's derived from observable state: loading/failed `true`, empty `true` only if an `emptyScreenId` exists.)
 
 ## What It Checks
 
@@ -22,13 +27,14 @@ If either prerequisite fails, the skill stops and tells you.
 | **Code** (`feature/{name}/src/commonMain/.../presentation/ui/`) | What's actually implemented |
 | **X-Components Catalog** (`.claude/skills/_shared/X_COMPONENTS_CATALOG.md`) | Default-render behavior overlay (min sizes, hardcoded paddings, default colors) |
 
-The audit is **HTML ↔ Code, with the catalog as a third source for default-render checks**. The implementation blueprint is *not* re-read as a token source — by the time `verify-ui` runs, the blueprint already drove the code. The single exception is the blueprint's `Component Overrides` table (Step 5.3.5), which captures per-feature overrides that would otherwise require a costly full sweep.
+The audit is **HTML ↔ Code, with the catalog as a third source for default-render checks**. The implementation blueprint is *not* re-read as a token source — by the time `verify-ui` runs, the blueprint already drove the code. The single exception is the blueprint's `Component Overrides` table (Step 5.4), which captures per-feature overrides that would otherwise require a costly full sweep.
 
 ## Workflow
 
 ```
 Preflight → Acquire HTML (reuse or download) → Token Extraction → Catalog →
-Token Audit → Trap Checklist → Component Overrides Check → X-Components Check →
+Token Audit → Trap Checklist → Component Overrides Check →
+Icons Manifest Audit → Images Manifest Audit → X-Components Check →
 Present Results → Handle Mismatches → Cleanup
 ```
 
@@ -62,11 +68,27 @@ For example, `XIconButton` without an explicit `colors =` parameter renders a vi
 | 6 | `XPrimaryScrollableTabRow` no divider by default | HTML shows divider |
 | 7 | `XRadioButton` unselected color = `primary` | HTML shows outline-coloured ring |
 
-### 5. Component Overrides Check (5.3.5)
+### 5. Component Overrides Check (5.4)
 
 Reads **only** the `### Component Overrides` table inside the blueprint's `## Pre-Implementation Contract`. For each row (`Component | Property | HTML Value | X-component Default | Override Required`), checks the implementation and emits CRITICAL blocks for any missing override. Silent pass when the override is present. Silently skipped if the blueprint or table is missing.
 
-### 6. X-Components Compliance
+### 6. Icons Manifest Audit (5.7)
+
+Runs only when `icons.json` exists **and** `blueprintConsumed == true` (design-aware feature). For each entry in the icons manifest it checks:
+
+| Check | Severity |
+|-------|----------|
+| XML file exists at `entry.drawable_path` | CRITICAL if missing |
+| Code references `entry.res_reference` (`painterResource(...)`) | MINOR if absent |
+| Chrome-scope icons use `DesignSystemResources.drawable.*` (not feature-local `Res.drawable.*`) | CRITICAL on wrong scope |
+| No deprecated `import androidx.compose.material.icons.*` (use `XIcon(painter = …)`) | CRITICAL |
+| Orphan XMLs not in any manifest and not referenced by any `.kt` | MINOR |
+
+### 7. Images Manifest Audit (5.8)
+
+Same structure as the icons audit, for raster assets in `images.json`: file presence (CRITICAL), code reference (MINOR), wrong scope (CRITICAL), and one extra check — **Stitch CDN URL used with `AsyncImage`** (`model = "https://lh3.googleusercontent.com/aida-public/…"`) is CRITICAL: bundled design assets must be `Image(painter = painterResource(...))`. Runtime-data `AsyncImage(model = uiModel.field)` is **not** flagged. Orphan images → MINOR.
+
+### 8. X-Components Compliance
 
 Forbidden imports flagged as CRITICAL:
 
@@ -81,8 +103,8 @@ import coil3.compose.AsyncImage       # use AsyncImage from :core:designsystem
 
 | Severity | Criteria |
 |----------|----------|
-| **Critical** | Spacing ≥ 4dp off, wrong color role, missing component, wrong font size/weight, wrong corner radius, wrong icon size, wrong border, any trap caught (5.3), any missing override (5.3.5) |
-| **Minor** | Spacing 1–3dp off, shadow omitted, letter-spacing off, decorative detail, design-system-authoritative trap (centre-aligned title, 90% dialog width) |
+| **Critical** | Spacing ≥ 4dp off, wrong color role, missing component, wrong font size/weight, wrong corner radius, wrong icon size, wrong border, any trap caught (5.3), any missing override (5.4), any manifest CRITICAL (missing asset, wrong scope, deprecated material-icons import, Stitch-CDN AsyncImage) |
+| **Minor** | Spacing 1–3dp off, shadow omitted, letter-spacing off, decorative detail, design-system-authoritative trap (centre-aligned title, 90% dialog width), manifest MINORs (declared-but-unreferenced asset, orphan XML/image) |
 | **Data-only** | Different mock text/values — ignored |
 
 ## Output
@@ -112,7 +134,7 @@ The blueprint was previously a fourth source. It got dropped for three reasons:
 2. **Defined verdicts that never fired** — `BLUEPRINT MISMATCH` always produced the same action as `CODE MISMATCH`.
 3. **Expensive** — ~5–7K tokens per run for no extra signal.
 
-The Component Overrides table (5.3.5) is the one exception — a pre-curated catalog sweep that costs ~N rows of work (typically 0–5) instead of hundreds. See `.claude/skills/verify-ui/RATIONALE.md` for the full reasoning.
+The Component Overrides table (5.4) is the one exception — a pre-curated catalog sweep that costs ~N rows of work (typically 0–5) instead of hundreds. See `.claude/skills/verify-ui/RATIONALE.md` for the full reasoning.
 
 ## See Also
 

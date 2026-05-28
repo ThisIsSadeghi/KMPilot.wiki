@@ -1,13 +1,13 @@
 # Feature Development Agents
 
-Three specialized sub-agents that implement Clean Architecture layers for a single feature. They run during Phase 3 of `creating-kmp-feature`, typically in parallel.
+Three specialized sub-agents that implement Clean Architecture layers for a single feature. They run during Phase 4 (Implementation) of `creating-kmp-feature`, typically in parallel.
 
 ## Overview
 
 | Agent | Layer | Color |
 |-------|-------|-------|
 | [[Data-Layer-Agent]] | Models, Resources, DataSource, Repository | blue |
-| [[UI-Layer-Agent]] | UiState, UiModel, ViewModel, Screen + ScreenRoot, Navigation | purple |
+| [[UI-Layer-Agent]] | UiModel (single container), ViewModel, Screen + ScreenRoot, Navigation | purple |
 | [[Integration-Agent]] | DI module + 4 integration points + spec.md | green |
 
 All three import `agents/_base/common.md` for shared base instructions (build validation, error patterns, context-variable contract).
@@ -25,7 +25,6 @@ feature/{featurename}/
 │   │   └── repository/   Interface + Impl
 │   ├── presentation/
 │   │   ├── {Feature}ViewModel.kt           ← top-level, not nested
-│   │   ├── {Feature}UiState.kt
 │   │   ├── {Feature}UiModel.kt
 │   │   ├── ui/
 │   │   │   ├── {Feature}Screen.kt          Screen + ScreenRoot + state routing
@@ -35,14 +34,16 @@ feature/{featurename}/
 │       └── {Feature}Modules.kt             object : BaseFeature
 ```
 
-> `presentation/` is **flat** — `{Feature}ViewModel.kt`, `{Feature}UiState.kt`, `{Feature}UiModel.kt` sit at the root of `presentation/`. There is no `viewmodel/` or `model/` subdirectory.
 
 ### UI organization rule
 
-`{Feature}Screen.kt` is the orchestrator and must stay lean:
+`{Feature}Screen.kt` follows a **strict allowlist** — the only top-level composables allowed are `{Feature}Screen`, `{Feature}ScreenRoot`, and the optional state shells `LoadingContent`/`FailedContent`/`EmptyContent` (present only when the design specifies a dedicated state screen).
 
-- **Keep in `{Feature}Screen.kt`** — structural glue: `Screen`, `ScreenRoot`, state routing (`when (uiState)`), the top-level layout scaffold, and state screens (`LoadingContent`, `ErrorContent`).
-- **Move to `components/{Name}.kt`** — self-contained UI units that have meaning on their own (cards, sections, custom inputs with internal state).
+- **Everything else** — including `{Feature}Content` and every sub-component — lives one file per composable under `components/{Name}.kt`.
+- **Non-`@Composable` helpers** go in `{Feature}Utils.kt`, never under `components/`.
+- **`@Preview`** composables are co-located (private) with what they preview and are exempt from the allowlist.
+
+See [[Project-Requirements]] → UI File Organization.
 
 ## Execution Pattern
 

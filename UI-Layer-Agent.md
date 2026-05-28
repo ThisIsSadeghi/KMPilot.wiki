@@ -1,28 +1,28 @@
 # UI Layer Agent
 
-Implements the UI/presentation layer for KMP features. Invoked by `creating-kmp-feature` skill in Phase 3.
+Implements the UI/presentation layer for KMP features. Invoked by `creating-kmp-feature` skill in Phase 4 (Implementation).
 
 **Model:** `sonnet` · **Color:** purple · **Allowed tools:** Read, Write, Edit, Glob, Grep, `./gradlew`
 
 ## Generates
 
-- `{Feature}UiState.kt` — sealed interface, 4 states
-- `{Feature}UiModel.kt` — presentation model
-- `{Feature}ViewModel.kt` — uses `setState { copy() }`
-- `presentation/ui/{Feature}Screen.kt` — Screen + ScreenRoot + state routing
-- `presentation/ui/components/` — self-contained UI units
+- `{Feature}UiModel.kt` — the **single** state container: plain UI fields + one `UiState<DTO>` slot per async op (DTO from `data/model/`; `UiState<Unit>` for void ops). **No `*UiState.kt`** (Rule 11)
+- `{Feature}ViewModel.kt` — uses `setState { copy() }`, exposes `val uiModel: StateFlow<{Feature}UiModel>`
+- `presentation/ui/{Feature}Screen.kt` — 5-slot allowlist only (Screen, ScreenRoot, optional state shells)
+- `presentation/ui/components/` — one file per `@Composable`, including `{Feature}Content.kt`, each with a co-located `private @Preview`
+- `presentation/ui/{Feature}Utils.kt` — optional, non-`@Composable` helpers
 - `presentation/navigation/` — `@Serializable` Route + `NavGraphBuilder.{featurename}(…)` extension
 
 ## Workflow
 
 1. Follow the UI implementation workflow from `_shared/patterns.md`.
 2. Load architecture and design-system references on demand.
-3. Implement UiState (4-state sealed interface).
-4. Implement UiModel(s).
-5. Implement ViewModel with `setState { copy() }`.
-6. Implement Screen + ScreenRoot (**both** required).
-7. Handle all 4 UI states (Uninitialized / Loading / Success / Failed).
-8. Implement Navigation with callbacks (no `navController` in screens).
+3. Implement the single `{Feature}UiModel` (plain fields + `UiState<DTO>` slots) — **never** a separate `{Feature}UiState.kt` or a presentation-layer DTO mirror.
+4. Implement ViewModel with `setState { copy() }`, exposing `val uiModel`.
+5. Implement Screen + ScreenRoot (**both** required); `ScreenRoot` takes `uiModel: {Feature}UiModel`.
+6. Handle all 4 UI states (Uninitialized / Loading / Success / Failed) per async slot.
+7. Implement Navigation with callbacks (no `navController` in screens).
+8. Self-check (Rule 11): zero `import …presentation…` under `data/`; no `*UiState.kt` file.
 9. Validate: `./gradlew :feature:{featurename}:assembleAndroidMain`.
 
 ## ScreenRoot Pattern (Required)
@@ -31,9 +31,9 @@ Implements the UI/presentation layer for KMP features. Invoked by `creating-kmp-
 // Screen — ViewModel wrapper (NOT tested)
 @Composable
 fun FeatureScreen(viewModel: FeatureViewModel, onBackClick: () -> Unit) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val uiModel by viewModel.uiModel.collectAsStateWithLifecycle()
     FeatureScreenRoot(
-        uiState = uiState,
+        uiModel = uiModel,
         onBackClick = onBackClick,
         onRetry = viewModel::retry,
     )
@@ -42,11 +42,11 @@ fun FeatureScreen(viewModel: FeatureViewModel, onBackClick: () -> Unit) {
 // ScreenRoot — ViewModel-independent (TESTABLE)
 @Composable
 fun FeatureScreenRoot(
-    uiState: FeatureUiModel,
+    uiModel: FeatureUiModel,
     onBackClick: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    // All UI here, X-components only
+    // X-components only; route on uiModel.{slot}State for async slots
 }
 ```
 
@@ -74,18 +74,37 @@ fun NavGraphBuilder.dashboard(
 
 `BaseAppNavHost.kt` then simply calls `dashboard(...)` — never `composable<Route> { … }` directly. This is what makes integration point #4 a one-liner.
 
-## UI File Organization Rule
+## UI File Organization (Strict Allowlist)
 
-`{Feature}Screen.kt` is the orchestrator and stays lean.
+`{Feature}Screen.kt` accepts **only** these top-level `@Composable fun` declarations — nothing else:
 
-| Keep in `{Feature}Screen.kt` | Move to `components/{Name}.kt` |
-|------------------------------|--------------------------------|
-| `Screen` and `ScreenRoot` | Composable that's a "thing" on its own |
-| State routing (`when (uiState)`) | Owns its own structure / identity |
-| Top-level layout scaffold | Has private sub-composables |
-| `LoadingContent`, `ErrorContent` | |
+| # | Name | Visibility | When |
+|---|------|------------|------|
+| 1 | `{Feature}Screen` | public | Always |
+| 2 | `{Feature}ScreenRoot` | public | Always |
+| 3 | `LoadingContent` | private | Only if design specifies a dedicated loading screen |
+| 4 | `FailedContent` | private | Only if design specifies a dedicated failure screen |
+| 5 | `EmptyContent` | private | Only if design specifies a dedicated empty screen |
 
-Guiding question: *"Does this composable have meaning on its own, or only as part of the screen?"* — meaning on its own → `components/`.
+Everything else — including `{Feature}Content` and **every** sub-component — lives one file per composable under `presentation/ui/components/`. `{Feature}Content` is **never** inlined into `Screen.kt`. A component's private helpers stay in its own file.
+
+Non-`@Composable` helpers (formatters, validators, mappers) go in `presentation/ui/{Feature}Utils.kt`, never under `components/`.
+
+## Previews (`@Preview`)
+
+Generate a co-located `private @Preview` for every component under `components/`, wrapped in `XTheme`:
+
+```kotlin
+import androidx.compose.ui.tooling.preview.Preview   // CMP 1.11.0+ — NOT org.jetbrains.compose…
+
+@Preview
+@Composable
+private fun BalanceCardPreview() {
+    XTheme { BalanceCard(balance = "1,250.00") }
+}
+```
+
+Requires in the feature `build.gradle.kts`: `implementation(libs.compose.ui.tooling.preview)` (commonMain) + `androidRuntimeClasspath(libs.compose.ui.tooling)`. Use `@PreviewParameter` for multi-variant previews.
 
 ## Design System Source
 
@@ -107,23 +126,25 @@ See [[Design-Pipeline]].
 ## UI Layer Complete: {featurename}
 
 ### Files Created
-- presentation/{Feature}UiState.kt
 - presentation/{Feature}UiModel.kt
 - presentation/{Feature}ViewModel.kt
 - presentation/ui/{Feature}Screen.kt
-- presentation/ui/components/*.kt
+- presentation/ui/{Feature}Utils.kt (if needed)
+- presentation/ui/components/{Feature}Content.kt + *.kt (one per component, each with @Preview)
 - presentation/navigation/{Feature}Navigation.kt
 
 ### ScreenRoot Pattern
-✅ {Feature}Screen     — ViewModel wrapper
-✅ {Feature}ScreenRoot — ViewModel-independent
+✅ {Feature}Screen     — ViewModel wrapper (collects viewModel.uiModel)
+✅ {Feature}ScreenRoot — ViewModel-independent (takes uiModel: {Feature}UiModel)
 
 ### Rules Followed
-✅ setState {} used
-✅ All 4 UI states handled
+✅ _uiModel.setState {} used
+✅ All 4 UI states handled per async slot
 ✅ X-components only
 ✅ ImmutableList for collections
 ✅ Callback parameters
+✅ Single {Feature}UiModel.kt — no {Feature}UiState.kt (Rule 11)
+✅ UiState<> slots wrap DTOs from data/model/ — no presentation mirrors (Rule 11)
 ✅ Build successful
 ```
 

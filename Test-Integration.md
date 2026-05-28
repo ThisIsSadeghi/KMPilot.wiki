@@ -88,12 +88,12 @@ class DashboardIntegrationTest {
             )
         }
 
-        viewModel.uiModelState.test {
+        viewModel.uiModel.test {
             var current = awaitItem()
-            if (current.state is UiState.Uninitialized) current = awaitItem()
-            if (current.state is UiState.Loading) { advanceUntilIdle(); current = awaitItem() }
+            if (current.dataState is UiState.Uninitialized) current = awaitItem()
+            if (current.dataState is UiState.Loading) { advanceUntilIdle(); current = awaitItem() }
 
-            assertTrue(current.state is UiState.Success)
+            assertTrue(current.dataState is UiState.Success)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -110,13 +110,13 @@ class DashboardIntegrationTest {
             }
         }
 
-        viewModel.uiModelState.test {
+        viewModel.uiModel.test {
             var current = awaitItem()
-            while (current.state !is UiState.Failed) { advanceUntilIdle(); current = awaitItem() }
+            while (current.dataState !is UiState.Failed) { advanceUntilIdle(); current = awaitItem() }
 
             viewModel.retry()
             advanceUntilIdle()
-            while (current.state !is UiState.Success) current = awaitItem()
+            while (current.dataState !is UiState.Success) current = awaitItem()
 
             assertEquals(2, requestCount)
             cancelAndIgnoreRemainingEvents()
@@ -141,11 +141,11 @@ fun `full flow - load items succeeds`() = runTest(testDispatcher) {
     }
     setupWithMockDataSource(mockDataSource)
 
-    viewModel.uiModelState.test {
+    viewModel.uiModel.test {
         skipItems(1)
         advanceUntilIdle()
         val current = awaitItem()
-        assertTrue(current.state is UiState.Success)
+        assertTrue(current.dataState is UiState.Success)
         cancelAndIgnoreRemainingEvents()
     }
 }
@@ -159,12 +159,12 @@ fun `full flow - handles runtime exception`() = runTest(testDispatcher) {
     }
     setupWithMockDataSource(mockDataSource)
 
-    viewModel.uiModelState.test {
+    viewModel.uiModel.test {
         skipItems(1)
         advanceUntilIdle()
         val failed = awaitItem()
-        assertTrue(failed.state is UiState.Failed)
-        val error = (failed.state as UiState.Failed).error as ErrorModel.Exception
+        assertTrue(failed.dataState is UiState.Failed)
+        val error = (failed.dataState as UiState.Failed).error as ErrorModel.Exception
         assertEquals("Test error", error.exception.message)
         cancelAndIgnoreRemainingEvents()
     }

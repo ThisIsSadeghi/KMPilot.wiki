@@ -99,23 +99,23 @@ UI-state factories. The 4 mandatory states plus common variations.
 object DashboardUiFixtures {
 
     // === 4 MANDATORY STATES ===
-    fun createUninitializedState() = DashboardUiModel(state = UiState.Uninitialized)
-    fun createLoadingState()       = DashboardUiModel(state = UiState.Loading)
+    fun createUninitializedState() = DashboardUiModel(dataState = UiState.Uninitialized)
+    fun createLoadingState()       = DashboardUiModel(dataState = UiState.Loading)
     fun createSuccessState(entities: List<Dashboard> = DashboardFixtures.createDashboardList()) =
-        DashboardUiModel(state = UiState.Success(entities.toImmutableList()))
-    fun createEmptyState() = DashboardUiModel(state = UiState.Success(persistentListOf()))
+        DashboardUiModel(dataState = UiState.Success(entities.toImmutableList()))
+    fun createEmptyState() = DashboardUiModel(dataState = UiState.Success(persistentListOf()))
     fun createErrorState(message: String = "Something went wrong") =
-        DashboardUiModel(state = UiState.Failed(ErrorModel.Message(message)))
+        DashboardUiModel(dataState = UiState.Failed(ErrorModel.Message(message)))
 
     // === SUCCESS VARIATIONS ===
     fun createSingleItemState() = createSuccessState(DashboardFixtures.createSingleDashboardList())
     fun createLargeListState(count: Int = 50) = createSuccessState(DashboardFixtures.createDashboardList(count))
 
     // === ERROR VARIATIONS ===
-    fun createNetworkErrorState()      = DashboardUiModel(state = UiState.Failed(DashboardFixtures.networkError))
-    fun createUnauthorizedErrorState() = DashboardUiModel(state = UiState.Failed(DashboardFixtures.unauthorizedError))
-    fun createNotFoundErrorState()     = DashboardUiModel(state = UiState.Failed(DashboardFixtures.notFoundError))
-    fun createServerErrorState()       = DashboardUiModel(state = UiState.Failed(DashboardFixtures.serverError))
+    fun createNetworkErrorState()      = DashboardUiModel(dataState = UiState.Failed(DashboardFixtures.networkError))
+    fun createUnauthorizedErrorState() = DashboardUiModel(dataState = UiState.Failed(DashboardFixtures.unauthorizedError))
+    fun createNotFoundErrorState()     = DashboardUiModel(dataState = UiState.Failed(DashboardFixtures.notFoundError))
+    fun createServerErrorState()       = DashboardUiModel(dataState = UiState.Failed(DashboardFixtures.serverError))
 
     // === INPUT / DIALOG / SELECTION (when applicable) ===
     fun createWithValidInput(inputValue: String = "valid input") = DashboardUiModel(...)

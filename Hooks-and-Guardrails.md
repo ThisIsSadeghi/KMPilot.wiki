@@ -81,6 +81,8 @@ So Claude never "forgets" the project's patterns mid-session.
 
 Plus a pointer to `@.claude/skills/_shared/patterns.md` for the full reference.
 
+> **Note:** the reinject hook prints the first **10** rules as a quick refresher. `patterns.md` is the canonical source and defines an **11th** rule — *Single UiModel + DTO-wrapped UiState* (no `*UiState.kt`) — which the `code-reviewer` agent enforces. When in doubt, `patterns.md` wins. See [[Project-Requirements]].
+
 ## Configuration
 
 ```json
