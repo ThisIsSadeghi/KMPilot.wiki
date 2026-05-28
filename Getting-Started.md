@@ -156,7 +156,7 @@ Two hooks ship in `.claude/hooks/`:
 | Hook | What it does |
 |------|--------------|
 | `protect-feature-files.sh` | Blocks direct `Edit`/`Write` on `feature/` source unless a skill is active |
-| `reinject-on-compact.sh` | Re-injects the 10 rules + 4 integration points after context compaction |
+| `reinject-on-compact.sh` | Re-injects the 11 rules + 4 integration points after context compaction |
 
 So when you see:
 

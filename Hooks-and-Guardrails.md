@@ -5,7 +5,7 @@ KMPilot ships two Claude Code **hooks** that enforce the architecture without yo
 | Hook | Type | What it does |
 |------|------|--------------|
 | `protect-feature-files.sh` | `PreToolUse` (matcher `Edit\|Write`) | Blocks direct edits to `feature/` source files unless an implementation skill is active |
-| `reinject-on-compact.sh` | `SessionStart` (matcher `compact`) | Re-injects the 10 critical rules and 4 integration points after Claude compacts the conversation, and clears any stale skill marker |
+| `reinject-on-compact.sh` | `SessionStart` (matcher `compact`) | Re-injects the 11 critical rules and 4 integration points after Claude compacts the conversation, and clears any stale skill marker |
 
 ## Feature File Protection
 
@@ -53,17 +53,17 @@ Test agents write test files directly (bypassed by path rule), so they do **not*
 In long conversations Claude Code automatically compacts earlier messages to free context. During compaction, project-specific rules can disappear. The `SessionStart` hook with the `compact` matcher runs `reinject-on-compact.sh`, which:
 
 1. Removes any stale `/tmp/.claude-kmpilot-skill-active` marker.
-2. Prints the **10 critical rules** and **4 integration points** so they re-enter context.
+2. Prints the **11 critical rules** and **4 integration points** so they re-enter context.
 
 So Claude never "forgets" the project's patterns mid-session.
 
 ### What gets re-injected
 
 ```
-10 Rules:
+11 Rules:
 1. Interface + Impl pairs for DataSource/Repository
 2. Either<T> for errors - NEVER throw exceptions
-3. setState { copy() } - NEVER _state.value =
+3. setState { copy() } - NEVER _uiModel.value =
 4. 4 UI states: Uninitialized / Loading / Success / Failed
 5. X-components from :core:designsystem - NO Material3
 6. ImmutableList with .toImmutableList()
@@ -71,6 +71,7 @@ So Claude never "forgets" the project's patterns mid-session.
 8. DI: singleOf(::Impl).bind<Interface>() + BaseFeature
 9. No UseCases - ViewModels call repositories directly
 10. Callback params (onBackClick) - not navController
+11. Single *UiModel + DTO-wrapped UiState<T> - NO *UiState.kt; data/ never imports presentation/
 
 4 Integration Points (all required):
 1. settings.gradle.kts - include(":feature:{name}")
@@ -80,8 +81,6 @@ So Claude never "forgets" the project's patterns mid-session.
 ```
 
 Plus a pointer to `@.claude/skills/_shared/patterns.md` for the full reference.
-
-> **Note:** the reinject hook prints the first **10** rules as a quick refresher. `patterns.md` is the canonical source and defines an **11th** rule — *Single UiModel + DTO-wrapped UiState* (no `*UiState.kt`) — which the `code-reviewer` agent enforces. When in doubt, `patterns.md` wins. See [[Project-Requirements]].
 
 ## Configuration
 
