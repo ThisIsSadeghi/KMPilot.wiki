@@ -8,14 +8,14 @@ End-to-end recipes that combine skills, agents, and commands.
 
 ```
 ┌─────────────────┐   ┌────────────────────┐   ┌─────────────────┐
-│  ui-designer    │──▶│ creating-kmp /     │──▶│   verify-ui     │
-│  (optional)     │   │ modifying-kmp      │   │   (optional)    │
+│  design-ui    │──▶│ create-feature /     │──▶│   verify-ui     │
+│  (optional)     │   │ modify-feature      │   │   (optional)    │
 └─────────────────┘   └────────────────────┘   └─────────────────┘
                               │
                               ▼
                       ┌────────────────┐
-                      │ /feature-test  │
-                      │ /feature-review│
+                      │ /test-feature  │
+                      │ /review-feature│
                       └────────────────┘
 ```
 
@@ -25,7 +25,7 @@ Each step is independently invocable; the only coupling between design and imple
 
 ### [[Complete-Feature-Creation|Complete Feature Creation]]
 
-PRD → tasks → parallel data/UI agents → integration → spec → cleanup. Use this when starting a new feature from scratch.
+PRD → tasks → parallel data/platform/UI agents → integration → spec → cleanup. Use this when starting a new feature from scratch. The agent set follows the feature's Platform Profile (Rule 14).
 
 ### [[Feature-Modification|Feature Modification]]
 
@@ -34,10 +34,10 @@ Spec-first modification workflow with a mandatory user-approval gate on the prop
 ## Test Generation
 
 ```bash
-/feature-test login
+/test-feature login
 ```
 
-Spawns the test orchestration described in [[Feature-Test]] and produces these files under the feature's `commonTest` source set:
+Spawns the test orchestration described in [[Test-Feature]] and produces these files under the feature's `commonTest` source set:
 
 ```
 feature/login/src/commonTest/kotlin/{pkg}/login/
@@ -59,7 +59,7 @@ Tests run on the `desktopTest` target; UI tests target the `ScreenRoot` composab
 ## Code Review
 
 ```bash
-/feature-review login
+/review-feature login
 ```
 
 Produces:
@@ -67,15 +67,15 @@ Produces:
 - `.claude/docs/login/review.md` — pass/warning/fail summary + per-rule findings
 - `.claude/docs/login/fixes.md` — concrete `file:line` fixes you can paste back
 
-See [[Feature-Review]] for the full ruleset.
+See [[Review-Feature]] for the full ruleset.
 
 ## UI Design + Verification
 
 ```bash
-/ui-designer myfeature            # Phase 0: project init (one-time) + Phase 1: design
+/design-ui myfeature            # Phase 0: project init (one-time) + Phase 1: design
 # user approves design in Stitch
-/creating-kmp-feature              # implementation skill auto-detects the blueprint
-# or: /modifying-kmp-feature
+/create-feature              # implementation skill auto-detects the blueprint
+# or: /modify-feature
 
 /verify-ui myfeature              # HTML ↔ Code token audit + X-components compliance
 ```
@@ -85,7 +85,7 @@ See [[Design-Pipeline]] for what data flows between these.
 ## Project Health
 
 ```bash
-/features-health   # snapshot of spec/tests/review presence
+/health-report   # snapshot of spec/tests/review presence
 /coverage          # Kover reports for every feature
 /audit-spec name --compare   # spec ↔ implementation drift
 ```

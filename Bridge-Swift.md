@@ -1,10 +1,14 @@
-# Bridging Swift-Kotlin Skill
+# Bridge Swift Skill
 
 Bridge Swift to Kotlin Multiplatform via Interface Injection. Use this skill when integrating iOS SDKs, calling Swift from Kotlin, accessing iOS-only APIs, or implementing biometrics / payments / camera / native frameworks.
 
 **Auto-activates when** the user mentions "Swift bridge", "iOS integration", "native SDK", "biometrics", "payments", "camera".
 
 **Architecture reference:** `.claude/skills/_shared/patterns.md`
+
+## When You Arrive Here
+
+This skill is the **iOS-Swift leg** of the Rule 14 platform path. You reach it when a feature's iOS `actual` can't be written cleanly in Kotlin/Native and needs a Swift class. `/create-feature` and `/modify-feature` finish the Kotlin side (the `commonMain` interface + Android/desktop actuals + `expect/actual val platformModule`) and then route you here — they never call this skill directly. Android almost never needs a bridge (Kotlin calls the Android SDK directly), so this is iOS-specific. The Provider-wraps-bridge-in-`Either<T>` pattern below is the same DataSource contract from [[Platform]].
 
 ## Pattern
 
@@ -85,7 +89,7 @@ struct ComposeView: UIViewControllerRepresentable {
 
 ```kotlin
 // <module>/src/iosMain/kotlin/{PKG_PREFIX}/<feature>/di/Module.ios.kt
-actual val platformModule = module {
+internal actual val platformModule = module {
     singleOf(::IOS<Feature>Provider).bind<<Feature>Provider>()
 }
 ```

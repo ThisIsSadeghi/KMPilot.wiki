@@ -2,11 +2,11 @@
 
 Reviews feature implementations against architecture rules and spec compliance.
 
-**Invoked via:** `/feature-review {featurename}`
+**Invoked via:** `/review-feature {featurename}`
 **Model:** `sonnet` · **Color:** red · **Allowed tools:** Read, Grep, Glob, Write
 
 ```bash
-/feature-review dashboard
+/review-feature dashboard
 ```
 
 ## Workflow
@@ -38,18 +38,21 @@ Either match → **Critical (P1)** under Rule 11. The rest of the review still c
 
 | # | Rule | Check pattern |
 |---|------|---------------|
-| 1 | Interface + Impl | `Glob datasource/*.kt` → expect 2+ files |
+| 1 | Interface + Impl | `Glob datasource/*.kt` → expect 2+ files (exception: features consuming a shared `data.app` datasource own no per-feature datasource) |
 | 2 | Either<T> | `Grep suspend fun.*:.*Either<` |
 | 3 | setState | `Grep _uiModel\.value\s*=` → 0; `Grep setState\s*\{` → 1+ |
 | 4 | 4 UI States | Read Screen, verify Uninitialized/Loading/Success/Failed |
-| 5 | X-Components | `Grep` Material3 component imports → 0 |
+| 5 | X-Components | `Grep` Material3 **component** imports → 0 (`MaterialTheme` accessor allowed) |
 | 6 | ImmutableList | `Grep toImmutableList()` in UiModel |
 | 7 | Lowercase packages | `Grep package.*{featurename}` all lowercase |
-| 8 | DI Binding | `Grep singleOf.*bind<` in Modules.kt |
+| 8 | DI Binding | `Grep singleOf.*bind<` in Modules.kt (top-level `val {featurename}Module`) |
 | 9 | No UseCases | `Grep UseCase` → 0 |
 | 10 | Callbacks | Read Screen params → no `navController` |
 | 11 | Single UiModel + DTO-wrapped UiState | exactly one `*UiModel.kt`, zero `*UiState.kt`; each `UiState<T>` slot's `T` is a `data/model/` DTO or `Unit`; repo returns `Either<DTO>` |
-| UI File Org | `Screen.kt` allowlist (Screen/ScreenRoot + optional state shells); `{Feature}Content` + sub-components one-per-file under `components/`; `@Preview` exempt |
+| 12 | No hardcoded strings | `strings.xml` exists if the feature renders text; grep display-text literals in `presentation/ui/**` → Critical unless preview fixture / control sentinel / single glyph / repository data; `*UiModel` carries `UiText`, not English literals |
+| 13 | Single app-shell Scaffold | `Grep XScaffold\|Scaffold\b` in `presentation/ui/**` → 0 (use `XScreen`); `Grep contentWindowInsets\|safeDrawing\|statusBarsPadding\|imePadding` → 0; only allowed inset = bottom nav-bar on the feature's own bottom bar / scroll list (`navigationBars.exclude(ime)` form preferred for sticky CTAs) |
+| 14 | Platform capability / native view | gated on Platform Profile (`N/A` for `network`): every `expect` has actuals for android+ios+**desktop** (missing desktop → Critical); `AndroidView`/`UIKitView` only in per-platform actuals under `components/`; `platformModule` is `internal` + pulled in via `includes()`; no platform types in ViewModel/Repository |
+| UI File Org | `Screen.kt` **3-name allowlist** (`Screen`, `ScreenRoot`, optional `EmptyContent`; `@Preview` exempt) — checked **per `*Screen.kt` file** (secondary `kind: screen` screens carry their own allowlist); a private `LoadingContent`/`FailedContent` is a violation (use shared `AppLoadingState`/`AppErrorState`); `{Feature}Content` + sub-components one-per-file under `components/` |
 | Utility placement | non-`@Composable` helpers in `{Feature}Utils.kt`, never under `components/` |
 | Preview import | flag `org.jetbrains.compose.ui.tooling.preview.Preview`; require `androidx.compose.ui.tooling.preview.Preview` |
 
@@ -59,7 +62,7 @@ Either match → **Critical (P1)** under Rule 11. The rest of the review still c
 |---|------|---------|
 | 1 | `settings.gradle.kts` | `include.*:feature:{featurename}` |
 | 2 | `composeApp/build.gradle.kts` | `implementation.*:feature:{featurename}` |
-| 3 | `initKoin.kt` | `{Feature}Modules.initialize()` |
+| 3 | `initKoin.kt` | `{featurename}Module` listed in `modules(...)` |
 | 4 | `BaseAppNavHost.kt` | `{featurename}(` |
 
 ### Phase 5 — Spec Compliance (if spec exists)
@@ -101,7 +104,7 @@ Skipped silently if no blueprint or `blueprintConsumed` is already `true`.
 | State | ✅ / ⚠️ | ... |
 | Navigation | ✅ / ⚠️ | ... |
 
-## Rules (1-11)
+## Rules (1-14)
 ### ✅ / ❌ Rule N: {Name}
 **Files:** path:line
 **Findings:** ...
@@ -131,6 +134,6 @@ Concrete code fixes with `file:line`, current code block, fixed code block, and 
 
 ---
 
-See also: [[Feature-Review]] · [[Audit-Spec]]
+See also: [[Review-Feature]] · [[Audit-Spec]]
 
 Back to [[Code-Quality-Agents]] | [[Agents]]

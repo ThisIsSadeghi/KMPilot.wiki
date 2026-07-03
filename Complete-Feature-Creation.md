@@ -1,6 +1,6 @@
 # Complete Feature Creation
 
-End-to-end workflow for building a new feature with the `creating-kmp-feature` skill.
+End-to-end workflow for building a new feature with the `create-feature` skill.
 
 ## Input
 
@@ -29,10 +29,11 @@ Phase 3: Task Generation
 
 Activate hook marker: touch /tmp/.claude-kmpilot-skill-active
 
-Phase 4: Implementation (parallel)
-✓ data-layer-agent complete (12 files created)
-✓ ui-layer-agent  complete (8 files created)
-✓ integration-agent complete (spec + 4 integration points)
+Phase 4: Implementation (parallel — agent set from the Platform Profile tag)
+✓ data-layer complete (12 files created)          # network/mixed only
+✓ ui-layer  complete (8 files created)
+✓ integrator complete (spec + 4 integration points)
+  (platform features also run the `platform` agent — see [[Feature-Development-Agents]])
 
 Phase 5: Cleanup
 ✓ Removed prd.md, tasks.md, task-*.md
@@ -46,7 +47,7 @@ Remove hook marker: rm -f /tmp/.claude-kmpilot-skill-active
 
 ## Generated Files
 
-### Data layer (from `data-layer-agent`)
+### Data layer (from `data-layer`)
 ```
 feature/productcatalog/build.gradle.kts
 feature/productcatalog/src/commonMain/kotlin/{pkg}/productcatalog/
@@ -61,7 +62,7 @@ feature/productcatalog/src/commonMain/kotlin/{pkg}/productcatalog/
 │       └── ProductRepositoryImpl.kt
 ```
 
-### UI layer (from `ui-layer-agent`)
+### UI layer (from `ui-layer`)
 ```
 feature/productcatalog/src/commonMain/kotlin/{pkg}/productcatalog/
 ├── presentation/
@@ -74,15 +75,15 @@ feature/productcatalog/src/commonMain/kotlin/{pkg}/productcatalog/
 │       └── ProductCatalogNavigation.kt           # Route + NavGraphBuilder extension
 ```
 
-### Integration (from `integration-agent`)
+### Integration (from `integrator`)
 ```
 feature/productcatalog/src/commonMain/kotlin/{pkg}/productcatalog/
-└── di/ProductCatalogModules.kt                   # object : BaseFeature
+└── di/ProductCatalogModules.kt                   # val productcatalogModule (Rule 8)
 ```
 Modified:
 - `settings.gradle.kts`
 - `composeApp/build.gradle.kts`
-- `initKoin.kt` (adds `ProductCatalogModules.initialize()`)
+- `initKoin.kt` (adds `productcatalogModule` to `modules(...)`)
 - `BaseAppNavHost.kt` (adds `productcatalog(...)` call)
 
 Living spec:
@@ -110,7 +111,7 @@ See [[Design-Pipeline]] for the full design → implement → verify flow.
 
 ## See Also
 
-- [[Creating-KMP-Feature]] — full skill detail
+- [[Create-Feature]] — full skill detail
 - [[Feature-Modification]] — for changing an existing feature
 - [[Project-Requirements]] — patterns every generated file follows
 

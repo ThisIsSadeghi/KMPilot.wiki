@@ -8,26 +8,27 @@ Specialized sub-agents spawned by skills or commands to handle focused tasks. Ea
 
 | Agent | Purpose | Invoked By |
 |-------|---------|------------|
-| `data-layer-agent` | Data layer (models, Ktor Resources, DataSource, Repository) | `creating-kmp-feature` |
-| `ui-layer-agent` | UI layer (single UiModel, ViewModel, Screen + ScreenRoot, navigation) | `creating-kmp-feature` |
-| `integration-agent` | DI module + 4 integration points + spec.md generation | `creating-kmp-feature` |
-| `test-fixtures` | Domain + UI fixtures (`{Feature}Fixtures` and `{Feature}UiFixtures`) | `/feature-test` |
-| `test-datasource` | MockEngine DataSource tests | `/feature-test` |
-| `test-repository` | Mokkery Repository tests | `/feature-test` |
-| `test-viewmodel` | Turbine ViewModel tests | `/feature-test` |
-| `test-ui` | Compose UI tests (targets `ScreenRoot`) | `/feature-test` |
-| `test-integration` | E2E MockEngine → ViewModel tests | `/feature-test` |
-| `code-reviewer` | Architecture compliance + spec compliance review | `/feature-review` |
+| `data-layer` | Data layer (models, Ktor Resources, DataSource, Repository) | `create-feature` |
+| `platform` | Platform-capability layer (device APIs behind a `commonMain` DataSource + per-platform actuals + `platformModule`, Rule 14) | `create-feature` |
+| `ui-layer` | UI layer (single UiModel, ViewModel, Screen + ScreenRoot, navigation, native-view interop) | `create-feature` |
+| `integrator` | DI module + 4(+1) integration points + spec.md generation | `create-feature` |
+| `test-fixtures` | Domain + UI fixtures (`{Feature}Fixtures` and `{Feature}UiFixtures`) | `/test-feature` |
+| `test-datasource` | MockEngine DataSource tests | `/test-feature` |
+| `test-repository` | Mokkery Repository tests | `/test-feature` |
+| `test-viewmodel` | Turbine ViewModel tests | `/test-feature` |
+| `test-ui` | Compose UI tests (targets `ScreenRoot`) | `/test-feature` |
+| `test-integration` | E2E MockEngine → ViewModel tests | `/test-feature` |
+| `code-reviewer` | Architecture compliance + spec compliance review | `/review-feature` |
 
 All agents share base instructions in `.claude/agents/_base/common.md` (build validation, error-handling patterns, context-variable contract).
 
 ## Feature Development Agents
 
-These three agents implement Clean Architecture layers in parallel during Phase 4 (Implementation) of `creating-kmp-feature`.
+Four agents implement Clean Architecture layers during Phase 4 (Implementation) of `create-feature`. The agent set is selected by the feature's **Platform Profile** tag — a plain `network` feature runs three (no `platform`); see [[Feature-Development-Agents]].
 
-### `data-layer-agent`
+### `data-layer`
 
-Builds the data layer.
+Builds the (remote) data layer.
 
 **Generates:**
 - `@Serializable` models in `data/model/`
@@ -37,51 +38,66 @@ Builds the data layer.
 - `Either<T>` for all fallible operations
 - `feature/{featurename}/build.gradle.kts` (from the gradle template)
 
-See: [[Data-Layer-Agent]]
+See: [[Data-Layer]]
 
-### `ui-layer-agent`
+### `platform`
+
+Builds the platform-capability layer (Rule 14) — provider-only, no composables.
+
+**Generates:**
+- `commonMain` `{Capability}DataSource` interface returning `Either<DTO>`
+- One `actual` per target: androidMain + iosMain + **desktopMain** (graceful fallback)
+- `internal expect/actual val platformModule` for DI
+- Flags a `/bridge-swift` follow-up when the iOS actual needs Swift
+
+See: [[Platform]]
+
+### `ui-layer`
 
 Builds the presentation layer.
 
 **Generates:**
 - `{Feature}UiModel.kt` — the single state container (plain fields + `UiState<DTO>` slots; no `*UiState.kt`, Rule 11)
 - `{Feature}ViewModel.kt` using `setState { copy() }`, exposing `val uiModel: StateFlow<…>`
-- `presentation/ui/{Feature}Screen.kt` — 5-slot allowlist only (Screen, ScreenRoot, optional state shells)
+- `presentation/ui/{Feature}Screen.kt` — 3-name allowlist only (Screen, ScreenRoot, optional EmptyContent); `ScreenRoot` uses `XScreen` (Rule 13)
 - `presentation/ui/components/` — one file per `@Composable`, including `{Feature}Content.kt`, each with a co-located `@Preview`
 - `presentation/ui/{Feature}Utils.kt` — optional non-`@Composable` helpers
 - `presentation/navigation/` — `@Serializable` Route + `NavGraphBuilder.{featurename}(…)` extension
+- `composeResources/values/strings.xml` — all display text via string resources (Rule 12)
+- Native-view `expect @Composable` + actuals for Rule-14 features
 
-See: [[UI-Layer-Agent]]
+See: [[UI-Layer]]
 
-### `integration-agent`
+### `integrator`
 
 Wires the feature into the app and writes the living specification.
 
-**Completes the 4 Integration Points:**
+**Completes the Integration Points:**
 1. `settings.gradle.kts` → `include(":feature:{featurename}")`
 2. `composeApp/build.gradle.kts` → `implementation(project(":feature:{featurename}"))`
-3. `initKoin.kt` → `{Feature}Modules.initialize()`
-4. `BaseAppNavHost.kt` → call `{featurename}(onBackClick = { … })`
+3. `initKoin.kt` → add `{featurename}Module` to `startKoin { modules(...) }`
+4. `BaseAppNavHost.kt` → call `{featurename}(onBackClick = { … })` (+ first-feature Welcome handoff)
+5. *(optional)* bottom-bar tab (`TopLevelDestination` + `XNavigationBar`) — only for top-level tabs
 
 **Also:**
-- Creates `di/{Feature}Modules.kt` (object extending `BaseFeature` with `getKoinModules()` + `initialize()`)
+- Creates `di/{Feature}Modules.kt` exposing the top-level `val {featurename}Module` (idiomatic Koin — no base class, no registry); pulls in `platformModule` via `includes()` for Rule-14 features
 - Generates `.claude/docs/{featurename}/spec.md` from the spec template, preserving WHY content from the PRD
 
-See: [[Integration-Agent]]
+See: [[Integrator]]
 
 ## Testing Agents
 
-Spawned by [[Feature-Test]] (`/feature-test {featurename}`). The command pre-computes a YAML context once and hands a focused slice to each agent — workers do **not** re-read source files.
+Spawned by [[Test-Feature]] (`/test-feature {featurename}`). The command pre-computes a YAML context once and hands a focused slice to each agent — workers do **not** re-read source files.
 
-See: [[Testing-Agents]] | [[Feature-Test]]
+See: [[Testing-Agents]] | [[Test-Feature]]
 
 ## Code Quality Agents
 
 ### `code-reviewer`
 
-Reviews a feature against the 11 critical rules, 4 integration points, the UI file-organization allowlist, and the feature's spec (if one exists). Produces `.claude/docs/{featurename}/review.md` and `fixes.md`.
+Reviews a feature against the 14 critical rules, 4(+1) integration points, the UI file-organization allowlist, and the feature's spec (if one exists). Produces `.claude/docs/{featurename}/review.md` and `fixes.md`.
 
-See: [[Code-Reviewer]] | [[Feature-Review]]
+See: [[Code-Reviewer]] | [[Review-Feature]]
 
 ---
 

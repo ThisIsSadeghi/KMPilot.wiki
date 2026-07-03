@@ -33,8 +33,9 @@ The audit is **HTML ↔ Code, with the catalog as a third source for default-ren
 
 ```
 Preflight → Acquire HTML (reuse or download) → Token Extraction → Catalog →
-Token Audit → Trap Checklist → Component Overrides Check →
-Icons Manifest Audit → Images Manifest Audit → X-Components Check →
+Token Audit → Trap Checklist → Component Overrides Check → Typography Audit →
+State Checklist + Secondary Screens → Icons Manifest Audit → Images Manifest Audit →
+Motion Audit → X-Components Check (+ String-Resource Compliance) →
 Present Results → Handle Mismatches → Cleanup
 ```
 
@@ -72,6 +73,20 @@ For example, `XIconButton` without an explicit `colors =` parameter renders a vi
 
 Reads **only** the `### Component Overrides` table inside the blueprint's `## Pre-Implementation Contract`. For each row (`Component | Property | HTML Value | X-component Default | Override Required`), checks the implementation and emits CRITICAL blocks for any missing override. Silent pass when the override is present. Silently skipped if the blueprint or table is missing.
 
+### 5b. Typography Audit (5.4b)
+
+Typography is app-global, so two checks:
+
+1. **Font family (one-time, global)** — parse the design typeface from the success-state HTML (or `extracted/fonts.json`) and compare against `XFontFamily()` in `XTheme.kt`. A mismatch is **CRITICAL** ("the design-aware font swap was skipped"). Skipped when the HTML declares no custom font.
+2. **Type-scale role per text node** — code should set `style = MaterialTheme.typography.{role}` (or an `XTextDefaults` preset). A raw `fontSize`/`fontWeight` with no blueprint-recorded override → MINOR; a role whose stock size/weight diverges noticeably from the inventory → **CRITICAL** (wrong type-scale role).
+
+### 5c. Secondary Screens (5.5b)
+
+Runs once per `secondaryScreens[]` entry. A secondary screen gets the **full** token-audit machinery (5.2 + 5.3 + 5.4), not the brief state checklist:
+
+- **`kind: surface`** — locate the host X-component (`XModalBottomSheet`/`XDialog`/…) gated by a `*UiModel` visibility flag; wrong host or a nested `Scaffold` → CRITICAL.
+- **`kind: screen`** — locate the sibling `{Feature}{Role}Screen` + own Route + nav-extension entry; a missing own Route (inlined into the primary), a nested `Scaffold` instead of `XScreen`, or a `navController` passed into the screen → CRITICAL.
+
 ### 6. Icons Manifest Audit (5.7)
 
 Runs only when `icons.json` exists **and** `blueprintConsumed == true` (design-aware feature). For each entry in the icons manifest it checks:
@@ -88,7 +103,21 @@ Runs only when `icons.json` exists **and** `blueprintConsumed == true` (design-a
 
 Same structure as the icons audit, for raster assets in `images.json`: file presence (CRITICAL), code reference (MINOR), wrong scope (CRITICAL), and one extra check — **Stitch CDN URL used with `AsyncImage`** (`model = "https://lh3.googleusercontent.com/aida-public/…"`) is CRITICAL: bundled design assets must be `Image(painter = painterResource(...))`. Runtime-data `AsyncImage(model = uiModel.field)` is **not** flagged. Orphan images → MINOR.
 
-### 8. X-Components Compliance
+### 8. Motion Audit (5.10)
+
+A **presence check** per row of the blueprint's `## Motion` table (skipped when the blueprint has none — static design). All findings **MINOR**, since static code can't prove runtime feel:
+
+| Check | Finding |
+|-------|---------|
+| Declared primitive present (`shimmer`, `AnimatedVisibility`, `animate*AsState`, …) | "Motion row not implemented" |
+| Right motion family used | "Motion family mismatch" |
+| Lives in a `motion/` file, not inline in `Screen.kt`/components | "Motion implemented inline" |
+| Gated by `rememberReducedMotion()` (a real `expect/actual`, not a stub) | "Not gated by rememberReducedMotion" |
+| Durations/easings via `XMotion.*` tokens, no ad-hoc `tween(<literal>)` | "Ad-hoc motion param" |
+
+Magnitude is recorded in the blueprint but never auto-asserted; dropped interaction/hover rows are never flagged as missing.
+
+### 9. X-Components Compliance
 
 Forbidden imports flagged as CRITICAL:
 
@@ -97,14 +126,18 @@ import androidx.compose.material3.*   # any M3 component
 import coil3.compose.AsyncImage       # use AsyncImage from :core:designsystem
 ```
 
-`MaterialTheme.colorScheme` and `MaterialTheme.typography` are **allowed** — `XTheme` wraps `MaterialTheme`. Only component imports are forbidden.
+`MaterialTheme.colorScheme` and `MaterialTheme.typography` are **allowed** — `XTheme` wraps `MaterialTheme`. Only component imports are forbidden. Animation imports (`androidx.compose.animation.*`) are not Material3 and pass.
+
+### 10. String-Resource Compliance (Rule 12, 6.3)
+
+Greps feature composables for hardcoded display literals (`text = "…"`, `XText("…")`, `contentDescription = "…"`). Each hit is a **Critical** violation unless it's a `@Preview` fixture, a control sentinel parsed in logic, a single-glyph symbol (`$`, `₿`, `%`, `✓`), or repository-supplied data. Also confirms `composeResources/values/strings.xml` exists and every referenced `Res.string.*` key resolves.
 
 ## Severity
 
 | Severity | Criteria |
 |----------|----------|
-| **Critical** | Spacing ≥ 4dp off, wrong color role, missing component, wrong font size/weight, wrong corner radius, wrong icon size, wrong border, any trap caught (5.3), any missing override (5.4), any manifest CRITICAL (missing asset, wrong scope, deprecated material-icons import, Stitch-CDN AsyncImage) |
-| **Minor** | Spacing 1–3dp off, shadow omitted, letter-spacing off, decorative detail, design-system-authoritative trap (centre-aligned title, 90% dialog width), manifest MINORs (declared-but-unreferenced asset, orphan XML/image) |
+| **Critical** | Spacing ≥ 4dp off, wrong color role, missing component, wrong font size/weight, wrong type-scale role, theme-font ≠ design typeface, wrong corner radius, wrong icon size, wrong border, secondary-screen structural violations (wrong host / missing Route / nested Scaffold), hardcoded display string (Rule 12), any trap caught (5.3), any missing override (5.4), any manifest CRITICAL (missing asset, wrong scope, deprecated material-icons import, Stitch-CDN AsyncImage) |
+| **Minor** | Spacing 1–3dp off, shadow omitted, letter-spacing off, decorative detail, design-system-authoritative trap (centre-aligned title, 90% dialog width), raw fontSize/fontWeight without a recorded override, all motion-audit findings (5.10), manifest MINORs (declared-but-unreferenced asset, orphan XML/image) |
 | **Data-only** | Different mock text/values — ignored |
 
 ## Output
@@ -119,10 +152,10 @@ import coil3.compose.AsyncImage       # use AsyncImage from :core:designsystem
 **Critical issues:** the skill tells you to run:
 
 ```
-/modifying-kmp-feature {featurename} fix all UI audit issues based on @.claude/docs/{featurename}/designs/{featurename}_audit.md
+/modify-feature {featurename} fix all UI audit issues based on @.claude/docs/{featurename}/designs/{featurename}_audit.md
 ```
 
-`verify-ui` does not invoke `/modifying-kmp-feature` itself — you control the pipeline.
+`verify-ui` does not invoke `/modify-feature` itself — you control the pipeline.
 
 **Only minor mismatches:** offered as "Accept" (recommended) or "Fix all".
 
@@ -138,7 +171,7 @@ The Component Overrides table (5.4) is the one exception — a pre-curated catal
 
 ## See Also
 
-- [[UI-Designer]] — where the HTML and blueprint come from
+- [[Design-UI]] — where the HTML and blueprint come from
 - [[Design-Pipeline]] — full pipeline overview
 - [[Using-Design-System]] — the X-components rules verify-ui enforces
 

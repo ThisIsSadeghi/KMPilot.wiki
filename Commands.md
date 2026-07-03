@@ -8,9 +8,9 @@ Slash commands are single-purpose operations defined under `.claude/commands/`. 
 
 | Command | Purpose | Detail |
 |---------|---------|--------|
-| `/feature-test {name}` | Generate fixtures + test suites + run + coverage | [[Feature-Test]] |
-| `/feature-review {name}` | Architecture + spec compliance review | [[Feature-Review]] |
-| `/features-health` | Dashboard of spec / tests / review status across all features | [[Features-Health]] |
+| `/test-feature {name}` | Generate fixtures + test suites + run + coverage | [[Test-Feature]] |
+| `/review-feature {name}` | Architecture + spec compliance review | [[Review-Feature]] |
+| `/health-report` | Dashboard of spec / tests / review status across all features | [[Health-Report]] |
 | `/audit-spec {name}` / `--compare` | Generate spec from code, or detect drift | [[Audit-Spec]] |
 | `/coverage` | Kover HTML report for every feature module | [[Coverage]] |
 
@@ -20,30 +20,30 @@ These are invoked the same way (`/name`) but are full skill workflows, not slash
 
 | Slash invocation | What it is |
 |------------------|------------|
-| `/creating-kmp-feature` | Skill — see [[Creating-KMP-Feature]] |
-| `/modifying-kmp-feature` | Skill — see [[Modifying-KMP-Feature]] |
-| `/ui-designer [name]` | Skill — see [[UI-Designer]] |
+| `/create-feature` | Skill — see [[Create-Feature]] |
+| `/modify-feature` | Skill — see [[Modify-Feature]] |
+| `/design-ui [name]` | Skill — see [[Design-UI]] |
 | `/verify-ui {name}` | Skill — see [[Verify-UI]] |
 
 ## Quick Reference
 
 ```bash
 # Build / iterate on a feature
-/creating-kmp-feature
-/modifying-kmp-feature
+/create-feature
+/modify-feature
 
 # Design
-/ui-designer myfeature
+/design-ui myfeature
 
 # Validate
 /verify-ui myfeature
-/feature-review myfeature
-/feature-test myfeature
+/review-feature myfeature
+/test-feature myfeature
 
 # Maintenance
 /audit-spec myfeature
 /audit-spec myfeature --compare
-/features-health
+/health-report
 /coverage
 ```
 

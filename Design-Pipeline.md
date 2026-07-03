@@ -4,8 +4,8 @@ KMPilot pairs UI design and implementation through a three-skill pipeline that c
 
 ```
 ┌────────────────┐    ┌────────────────────┐    ┌─────────────┐
-│  /ui-designer  │ ─▶ │ /creating-kmp or   │ ─▶ │ /verify-ui  │
-│                │    │ /modifying-kmp     │    │             │
+│  /design-ui  │ ─▶ │ /create-feature or   │ ─▶ │ /verify-ui  │
+│                │    │ /modify-feature     │    │             │
 │ Stitch design  │    │ (design-aware     │    │ HTML ↔ Code │
 │ → blueprint    │    │ mode)             │    │ token audit │
 └────────────────┘    └────────────────────┘    └─────────────┘
@@ -20,23 +20,24 @@ Each skill is independently invocable — **no skill calls another skill**. You 
 
 | File | Owner | Role |
 |------|-------|------|
-| `.claude/docs/_project/stitch-project.json` | `ui-designer` (init), all three skills (update) | Single source of truth for Stitch projectId, shared state-screen IDs, per-feature screen IDs, design-system ID, `blueprintConsumed` flag, and verification record. |
-| `.claude/docs/{featurename}/designs/{featurename}_blueprint.md` | `ui-designer` writes, implementation skills read | The Compose Implementation Blueprint: Pre-Implementation Contract (Color Audit + Component Overrides) + Component Tree + Post-Implementation Checklist. |
-| `.claude/docs/{featurename}/designs/extracted/stitch_{state}.html` | `ui-designer` downloads, `verify-ui` reuses | Raw Stitch HTML for success / loading / failed / empty states. Stitch URLs are single-use, so files are persisted. |
-| `.claude/docs/{featurename}/designs/extracted/tokens_{state}.md` | `ui-designer` extracts, `verify-ui` reuses | Token inventory produced by `extract_tokens.py` (Tailwind class → dp/sp/color/% conversion). |
-| `.claude/docs/{featurename}/designs/extracted/icons.json` | `ui-designer` generates (manifest), implementation materializes XMLs, `verify-ui` audits | Icons manifest produced by `download_assets.py --type icons`. Drives icon-XML materialization in design-aware mode and the Icons Manifest Audit in `verify-ui`. |
-| `.claude/docs/{featurename}/designs/extracted/images.json` | `ui-designer` generates (manifest), implementation materializes assets, `verify-ui` audits | Images manifest produced by `download_assets.py --type images`. Drives raster-asset materialization and the Images Manifest Audit. |
+| `.claude/docs/_project/stitch-project.json` | `design-ui` (init), all three skills (update) | Single source of truth for Stitch projectId, shared state-screen IDs, per-feature screen IDs, design-system ID, `blueprintConsumed` flag, and verification record. |
+| `.claude/docs/{featurename}/designs/{featurename}_blueprint.md` | `design-ui` writes, implementation skills read | The Compose Implementation Blueprint: Pre-Implementation Contract (Color Audit + Component Overrides + Typography Updates Required) + Component Tree (incl. Secondary Screens) + `## Motion` table + Post-Implementation Checklist. |
+| `.claude/docs/{featurename}/designs/extracted/stitch_{state}.html` | `design-ui` downloads, `verify-ui` reuses | Raw Stitch HTML for success / loading / failed / empty states. Stitch URLs are single-use, so files are persisted. |
+| `.claude/docs/{featurename}/designs/extracted/tokens_{state}.md` | `design-ui` extracts, `verify-ui` reuses | Token inventory produced by `extract_tokens.py` (Tailwind class → dp/sp/color/% conversion). |
+| `.claude/docs/{featurename}/designs/extracted/icons.json` | `design-ui` generates (manifest), implementation materializes XMLs, `verify-ui` audits | Icons manifest produced by `download_assets.py --type icons`. Drives icon-XML materialization in design-aware mode and the Icons Manifest Audit in `verify-ui`. |
+| `.claude/docs/{featurename}/designs/extracted/images.json` | `design-ui` generates (manifest), implementation materializes assets, `verify-ui` audits | Images manifest produced by `download_assets.py --type images`. Drives raster-asset materialization and the Images Manifest Audit. |
+| `.claude/docs/{featurename}/designs/extracted/fonts.json` | `design-ui` detects, implementation materializes via `download_font.py`, `verify-ui` audits | Detected design typeface. A typeface differing from the theme triggers a **one-time global font swap** (`XFontFamily()` in `XTheme.kt`) — never a per-feature font. |
 | `.claude/docs/{featurename}/designs/{featurename}_audit.md` | `verify-ui` | Audit report (mismatch blocks only, no OK rows). |
 
 ### `blueprintConsumed` lifecycle
 
-1. `ui-designer` writes a new blueprint → sets `features[featurename].blueprintConsumed = false`.
-2. Implementation skill (`/creating-kmp-feature` or `/modifying-kmp-feature`) detects the unconsumed blueprint, enters **design-aware mode**, implements the design, and finally sets `blueprintConsumed = true`.
+1. `design-ui` writes a new blueprint → sets `features[featurename].blueprintConsumed = false`.
+2. Implementation skill (`/create-feature` or `/modify-feature`) detects the unconsumed blueprint, enters **design-aware mode**, implements the design, and finally sets `blueprintConsumed = true`.
 3. `verify-ui` does **not** read the blueprint's token data — by the time it runs, the blueprint has done its job; the audit's design ground truth is the HTML. The **one** blueprint section verify-ui consults is the `Component Overrides` table in `Pre-Implementation Contract`.
 
 ## Design-Aware Mode
 
-When an implementation skill (`/creating-kmp-feature` or `/modifying-kmp-feature`) starts, it runs a **Design Artifact Detection** step:
+When an implementation skill (`/create-feature` or `/modify-feature`) starts, it runs a **Design Artifact Detection** step:
 
 | Blueprint file? | `blueprintConsumed` | Mode |
 |-----------------|---------------------|------|
@@ -62,21 +63,30 @@ Only the **success** state is mandatory per feature. Loading / Failed / Empty ar
 
 The selected states are recorded at `stitch-project.json.features[featurename].states = { loading, failed, empty }`. `verify-ui` audits only the states that are `true`.
 
+## Secondary Screens
+
+`/design-ui {featurename}` designs a whole **feature**, not a single screen: the primary success screen plus any tightly-related secondary screens, each tagged with a `kind` in `stitch-project.json.features[{featurename}].secondaryScreens[]`:
+
+- **`kind: surface`** — an overlay (bottom sheet, dialog, modal, drawer, panel), implemented via the role's host X-component from `ScreenRoot`, visibility on `*UiModel`; not a nav destination.
+- **`kind: screen`** — a full sibling screen (e.g. profile → edit-profile), implemented as a child route inside the same `NavGraphBuilder.{featurename}()` extension.
+
+Each secondary goes through the full pipeline: designed + approved in `design-ui`, implemented per `kind` by the implementation skill, then audited with the full token machinery in `verify-ui` (Step 5.5b).
+
 ## Cross-Screen Chrome Consistency
 
-When designing a new feature, `ui-designer` snapshots the existing approved features' chrome (top app bar, bottom nav, screen background) and injects a "Shared Conventions" block into the Stitch generation prompt. The chrome only changes if the user explicitly asks for it.
+When designing a new feature, `design-ui` snapshots the existing approved features' chrome (top app bar, bottom nav, screen background) and injects a "Shared Conventions" block into the Stitch generation prompt. The chrome only changes if the user explicitly asks for it.
 
 ## End-to-End Example
 
 ```bash
 # 1. Design
-/ui-designer myfeature
+/design-ui myfeature
 # user approves designs in Stitch
 # → .claude/docs/myfeature/designs/myfeature_blueprint.md
 # → stitch-project.json: features.myfeature.blueprintConsumed = false
 
 # 2. Implement
-/creating-kmp-feature
+/create-feature
 # Design Artifact Detection finds the blueprint
 # Implementation runs design-aware
 # → stitch-project.json: features.myfeature.blueprintConsumed = true
@@ -92,16 +102,16 @@ When designing a new feature, `ui-designer` snapshots the existing approved feat
 
 Each skill is a self-contained tool with a clear contract on the shared artifacts. You can:
 
-- Skip `ui-designer` for features without a custom design.
-- Re-run `creating-kmp-feature` later against the same blueprint (re-set `blueprintConsumed: false`).
+- Skip `design-ui` for features without a custom design.
+- Re-run `create-feature` later against the same blueprint (re-set `blueprintConsumed: false`).
 - Run `verify-ui` after every modification without re-running design.
 - Mix and match — the design pipeline is opt-in.
 
 ## See Also
 
-- [[UI-Designer]] — Phase-by-phase Stitch workflow
+- [[Design-UI]] — Phase-by-phase Stitch workflow
 - [[Verify-UI]] — Token audit + X-components compliance details
-- [[Creating-KMP-Feature]] — Design-aware Design Artifact Detection (Phase 1)
-- [[Modifying-KMP-Feature]] — Design-aware Design Artifact Detection
+- [[Create-Feature]] — Design-aware Design Artifact Detection (Phase 1)
+- [[Modify-Feature]] — Design-aware Design Artifact Detection
 
 Back to [[Home]]

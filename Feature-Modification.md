@@ -1,6 +1,6 @@
 # Feature Modification
 
-Spec-first workflow for changing an existing feature, driven by the `modifying-kmp-feature` skill.
+Spec-first workflow for changing an existing feature, driven by the `modify-feature` skill.
 
 ## Input
 
@@ -131,7 +131,7 @@ See [[Design-Pipeline]].
 
 ## See Also
 
-- [[Modifying-KMP-Feature]] — full skill detail
+- [[Modify-Feature]] — full skill detail
 - [[Audit-Spec]] — generate a spec for features that don't have one
 - [[Verify-UI]] — audit after a design-aware modification
 

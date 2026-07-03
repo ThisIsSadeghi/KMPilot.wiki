@@ -2,7 +2,7 @@
 
 Generates end-to-end integration tests: real `ViewModel` + `Repository` + `DataSource`, with only the HTTP layer mocked (`MockEngine`). Catches wiring bugs unit tests miss.
 
-**Spawned by:** [[Feature-Test]] · **Model:** sonnet · **Color:** red
+**Spawned by:** [[Test-Feature]] · **Model:** sonnet · **Color:** red
 **Output path:**
 
 ```

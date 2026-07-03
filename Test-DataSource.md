@@ -2,7 +2,9 @@
 
 Generates DataSource tests using Ktor `MockEngine`.
 
-**Spawned by:** [[Feature-Test]] · **Model:** sonnet · **Color:** blue
+> **Scope (Rule 14):** covers **REST** DataSources (Ktor `ApiClient` + MockEngine) only. A **platform** DataSource (GPS/camera/biometrics behind an `expect/actual` interface) has no MockEngine and no HTTP — it's exercised by faking the DataSource interface (Mokkery) at the Repository/ViewModel level via [[Test-Repository]] / [[Test-ViewModel]]; per-platform `actual` classes are not unit-tested in `commonTest`.
+
+**Spawned by:** [[Test-Feature]] · **Model:** sonnet · **Color:** blue
 **Output path:**
 
 ```

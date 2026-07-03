@@ -8,9 +8,9 @@ Skills are reusable, multi-phase workflows shipped with the project under `.clau
 
 | Method | Example |
 |--------|---------|
-| Auto-activate | "create a login feature" → `creating-kmp-feature` activates |
-| Manual invoke | `/creating-kmp-feature` |
-| Argument-aware | `/ui-designer myfeature`, `/verify-ui myfeature` |
+| Auto-activate | "create a login feature" → `create-feature` activates |
+| Manual invoke | `/create-feature` |
+| Argument-aware | `/design-ui myfeature`, `/verify-ui myfeature` |
 
 ## Available Skills
 
@@ -18,8 +18,8 @@ Skills are reusable, multi-phase workflows shipped with the project under `.clau
 
 | Skill | Purpose | Detail |
 |-------|---------|--------|
-| `creating-kmp-feature` | Build a new feature end-to-end (PRD → tasks → data/UI/integration → spec) | [[Creating-KMP-Feature]] |
-| `modifying-kmp-feature` | Modify an existing feature using a spec-first review gate | [[Modifying-KMP-Feature]] |
+| `create-feature` | Build a new feature end-to-end (PRD → tasks → data/platform/UI/integration → spec) | [[Create-Feature]] |
+| `modify-feature` | Modify an existing feature using a spec-first review gate | [[Modify-Feature]] |
 
 Both skills auto-detect a Stitch design **blueprint** for the target feature and enter **design-aware mode** when one is present and unconsumed.
 
@@ -27,7 +27,7 @@ Both skills auto-detect a Stitch design **blueprint** for the target feature and
 
 | Skill | Purpose | Detail |
 |-------|---------|--------|
-| `ui-designer` | Design screens in Google Stitch, produce a Compose Implementation Blueprint + token inventories | [[UI-Designer]] |
+| `design-ui` | Design screens in Google Stitch, produce a Compose Implementation Blueprint + token inventories | [[Design-UI]] |
 | `verify-ui` | Verify a feature's UI implementation against the Stitch design (HTML ↔ Code, plus X-components compliance) | [[Verify-UI]] |
 | `using-design-system` | Auto-activates to enforce X-components instead of Material3 when editing feature UI code | [[Using-Design-System]] |
 
@@ -35,14 +35,16 @@ Both skills auto-detect a Stitch design **blueprint** for the target feature and
 
 | Skill | Purpose | Detail |
 |-------|---------|--------|
-| `bridging-swift-kotlin` | Bridge Swift to KMP via Interface Injection (iOS SDKs, biometrics, payments, camera, etc.) | [[Bridging-Swift-Kotlin]] |
+| `bridge-swift` | Bridge Swift to KMP via Interface Injection (iOS SDKs, biometrics, payments, camera, etc.) | [[Bridge-Swift]] |
+
+Platform capabilities and native views themselves are handled **inside** `create-feature`/`modify-feature` (Rule 14 — no separate command); `bridge-swift` is only the iOS-Swift leg those skills route you to when an iOS `actual` needs Swift.
 
 ## How They Fit Together
 
 ```
-ui-designer  ─▶  creating-kmp-feature   ─▶  verify-ui
+design-ui  ─▶  create-feature   ─▶  verify-ui
                     or                          
-                 modifying-kmp-feature   ─▶  verify-ui
+                 modify-feature   ─▶  verify-ui
 ```
 
 Each skill is **independently invocable** — no skill calls another skill. You control the pipeline. The design pipeline is glued together via a single `stitch-project.json` and a `blueprintConsumed` flag per feature. See [[Design-Pipeline]] for the full flow.

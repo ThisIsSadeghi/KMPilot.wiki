@@ -1,6 +1,6 @@
 # Testing Agents
 
-Six specialized agents that generate a comprehensive test suite for a feature. Spawned by [[Feature-Test]] (`/feature-test {featurename}`), which pre-computes a YAML context once and hands a focused slice to each agent — **workers do not re-read source files**.
+Six specialized agents that generate a comprehensive test suite for a feature. Spawned by [[Test-Feature]] (`/test-feature {featurename}`), which pre-computes a YAML context once and hands a focused slice to each agent — **workers do not re-read source files**.
 
 | Agent | Output | Color |
 |-------|--------|-------|
@@ -32,7 +32,7 @@ All test files land in **`commonTest`** — the previous `androidTest` split is 
 
 ## Execution Order
 
-The `/feature-test` command spawns agents in three waves to keep memory usage safe (max 3 parallel):
+The `/test-feature` command spawns agents in three waves to keep memory usage safe (max 3 parallel):
 
 ```
 Wave 1: test-fixtures  ← runs alone, others depend on it
@@ -73,7 +73,7 @@ feature/{name}/src/commonTest/kotlin/{pkg}/{name}/
 - [[Test-UI]]
 - [[Test-Integration]]
 
-See [[Feature-Test]] for the orchestration that ties them together.
+See [[Test-Feature]] for the orchestration that ties them together.
 
 ---
 

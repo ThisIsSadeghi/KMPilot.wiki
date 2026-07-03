@@ -1,10 +1,10 @@
-# Modifying KMP Feature Skill
+# Modify Feature Skill
 
 Apply changes to an existing feature using a **spec-first** workflow with a mandatory user-approval gate on the proposed spec diff before any code change.
 
 **Invocation:**
 ```bash
-/modifying-kmp-feature
+/modify-feature
 ```
 **Auto-activates when** the user says "change", "modify", "update", "fix", "add to" a feature.
 
@@ -30,14 +30,14 @@ If the spec is **missing**, the skill **stops** and tells you:
 
 ```
 No spec found for '{featurename}'. Please run /audit-spec {featurename} first
-to generate one, then re-invoke /modifying-kmp-feature.
+to generate one, then re-invoke /modify-feature.
 ```
 
 The skill does **not** auto-invoke `/audit-spec` — you control the pipeline.
 
 ### 3. Design Artifact Detection
 
-Same logic as `/creating-kmp-feature`'s Design Artifact Detection phase. If a blueprint exists and `blueprintConsumed == false`, enters **design-aware mode**. See [[Design-Pipeline]].
+Same logic as `/create-feature`'s Design Artifact Detection phase. If a blueprint exists and `blueprintConsumed == false`, enters **design-aware mode**. See [[Design-Pipeline]].
 
 ### 4. Understand
 
@@ -83,7 +83,7 @@ This step is never skipped. Approving the spec *before* code change means:
 
 The skill activates the hook marker (`touch /tmp/.claude-kmpilot-skill-active`) and applies the changes following the patterns in `_shared/patterns.md`. For UI changes, the component-mapping reference from `using-design-system` is loaded.
 
-**UI file layout (strict allowlist).** When adding or moving composables: `{Feature}Screen.kt` accepts only the 5 allowlist names (`Screen`, `ScreenRoot`, and optionally `LoadingContent`/`FailedContent`/`EmptyContent`); every other composable — including `{Feature}Content` — lives one-per-file under `presentation/ui/components/`; non-composable helpers go in `presentation/ui/{Feature}Utils.kt`. See [[Project-Requirements]] → UI File Organization.
+**UI file layout (strict allowlist).** When adding or moving composables: `{Feature}Screen.kt` accepts only the 3 allowlist names (`Screen`, `ScreenRoot`, and optionally `EmptyContent`); Loading/Failed route to the shared `AppLoadingState`/`AppErrorState` from `designsystem.app` — a private `LoadingContent`/`FailedContent` is a violation; every other composable — including `{Feature}Content` — lives one-per-file under `presentation/ui/components/`; non-composable helpers go in `presentation/ui/{Feature}Utils.kt`; `ScreenRoot` uses `XScreen`, never a `Scaffold`/`XScaffold` (Rule 13). See [[Project-Requirements]] → UI File Organization.
 
 **Previews (mandatory for new components).** When the modification adds a new component, the skill also (1) ensures the feature `build.gradle.kts` has `libs.compose.ui.tooling.preview` + `androidRuntimeClasspath(libs.compose.ui.tooling)`, and (2) generates a co-located `private` `@Preview` wrapped in `XTheme`, using the import `androidx.compose.ui.tooling.preview.Preview` (never the deprecated `org.jetbrains.compose…`).
 
@@ -153,7 +153,7 @@ Each goes through the same spec-first gate before any code changes.
 
 ## See Also
 
-- [[Creating-KMP-Feature]] — for new features
+- [[Create-Feature]] — for new features
 - [[Audit-Spec]] — generate a spec for a feature that doesn't have one yet
 - [[Design-Pipeline]] — design-aware branch and blueprint contract
 - [[Hooks-and-Guardrails]] — why direct `feature/` edits are blocked

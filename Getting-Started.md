@@ -37,7 +37,7 @@ In about 15 minutes you'll understand:
 
 ## Features in KMPilot
 
-A **feature** is a self-contained, isolated module with its own data, presentation, and DI layers. The example feature in the repo today is `dashboard`. Other features (`receive`, `send`) ship in the project for reference.
+A **feature** is a self-contained, isolated module with its own data, presentation, and DI layers. The reference example is `dashboard`; other features (`assetdetail`, `profile`, `receive`, `send`, `swap`) ship in the project for reference.
 
 ```
 feature/{featurename}/
@@ -54,7 +54,7 @@ feature/{featurename}/
 │   │   └── components/           # self-contained UI units
 │   └── navigation/
 └── di/
-    └── {Feature}Modules.kt       # object : BaseFeature
+    └── {Feature}Modules.kt       # val {featurename}Module (idiomatic Koin)
 ```
 
 ### Characteristics
@@ -101,12 +101,12 @@ The skills in this project:
 
 | Skill | Purpose |
 |-------|---------|
-| `creating-kmp-feature` | Build a new feature end-to-end |
-| `modifying-kmp-feature` | Change an existing feature (spec-first review gate) |
-| `ui-designer` | Design in Stitch, produce a Compose Implementation Blueprint |
+| `create-feature` | Build a new feature end-to-end |
+| `modify-feature` | Change an existing feature (spec-first review gate) |
+| `design-ui` | Design in Stitch, produce a Compose Implementation Blueprint |
 | `verify-ui` | Audit the implementation against the Stitch design |
 | `using-design-system` | Auto-activated — enforces X-components in feature UI code |
-| `bridging-swift-kotlin` | Bridge Swift to KMP for iOS-only APIs |
+| `bridge-swift` | Bridge Swift to KMP for iOS-only APIs |
 
 You **don't** chain skills with code — each skill is independently invocable. The user controls the pipeline.
 
@@ -117,12 +117,13 @@ You **don't** chain skills with code — each skill is independently invocable. 
 Each skill spawns focused agents with their own context:
 
 ```
-creating-kmp-feature
-   ├── data-layer-agent          ┐ run in parallel
-   ├── ui-layer-agent            ┘
-   └── integration-agent         (after data + UI)
+create-feature
+   ├── data-layer          ┐
+   ├── platform            ┤ run in parallel (set picked by
+   ├── ui-layer            ┘ the feature's Platform Profile)
+   └── integrator          (last)
 
-/feature-test
+/test-feature
    ├── test-fixtures             (first)
    ├── test-datasource           ┐ parallel
    ├── test-repository           ┘
@@ -130,7 +131,7 @@ creating-kmp-feature
    ├── test-ui                   ┤
    └── test-integration          ┘
 
-/feature-review
+/review-feature
    └── code-reviewer
 ```
 
@@ -139,9 +140,9 @@ creating-kmp-feature
 ### 3. Commands → direct utilities
 
 ```bash
-/feature-test login            # generate fixtures + tests + coverage
-/feature-review dashboard      # 11 rules + 4 integration points + spec
-/features-health               # snapshot of spec/tests/review per feature
+/test-feature login            # generate fixtures + tests + coverage
+/review-feature dashboard      # 14 rules + 4 integration points + spec
+/health-report               # snapshot of spec/tests/review per feature
 /audit-spec login              # generate spec from code
 /audit-spec login --compare    # detect drift
 /coverage                      # Kover reports for every feature
@@ -156,13 +157,13 @@ Two hooks ship in `.claude/hooks/`:
 | Hook | What it does |
 |------|--------------|
 | `protect-feature-files.sh` | Blocks direct `Edit`/`Write` on `feature/` source unless a skill is active |
-| `reinject-on-compact.sh` | Re-injects the 11 rules + 4 integration points after context compaction |
+| `reinject-on-compact.sh` | Re-injects the 14 rules + 4 integration points after context compaction |
 
 So when you see:
 
 ```
 Blocked: Cannot edit feature source files directly.
-Use /creating-kmp-feature or /modifying-kmp-feature skill first.
+Use /create-feature or /modify-feature skill first.
 ```
 
 …that's the system working. Run the skill.
@@ -175,8 +176,8 @@ Use /creating-kmp-feature or /modifying-kmp-feature skill first.
 
 ```
 ┌────────────────┐   ┌──────────────────────┐   ┌─────────────┐
-│  ui-designer   │──▶│ creating-kmp /       │──▶│  verify-ui  │
-│  (Stitch)      │   │ modifying-kmp        │   │             │
+│  design-ui   │──▶│ create-feature /       │──▶│  verify-ui  │
+│  (Stitch)      │   │ modify-feature        │   │             │
 │  → blueprint   │   │ (design-aware mode)  │   │ HTML ↔ Code │
 └────────────────┘   └──────────────────────┘   └─────────────┘
         │                       │                      │
@@ -184,7 +185,7 @@ Use /creating-kmp-feature or /modifying-kmp-feature skill first.
    stitch-project.json   blueprintConsumed=true  features.*.verification
 ```
 
-The `ui-designer` skill produces a **Compose Implementation Blueprint**. The implementation skills auto-detect it (Design Artifact Detection) and enter **design-aware mode** — updating `XTheme`, applying X-component constraint checks, and walking the blueprint's Post-Implementation Checklist. Then `verify-ui` audits the result against the persisted Stitch HTML.
+The `design-ui` skill produces a **Compose Implementation Blueprint**. The implementation skills auto-detect it (Design Artifact Detection) and enter **design-aware mode** — updating `XTheme`, applying X-component constraint checks, and walking the blueprint's Post-Implementation Checklist. Then `verify-ui` audits the result against the persisted Stitch HTML.
 
 Each skill is independently invocable; the only glue is the **blueprint contract** (`blueprintConsumed` flag).
 
@@ -217,9 +218,9 @@ Each skill is independently invocable; the only glue is the **blueprint contract
 **Phase 4** — Activates the hook marker, spawns three agents in parallel:
 
 ```
-data-layer-agent    [████████████] Building API layer
-ui-layer-agent      [████████████] Building screens
-integration-agent              [████████████] Wiring DI + nav + spec
+data-layer    [████████████] Building API layer
+ui-layer      [████████████] Building screens
+integrator              [████████████] Wiring DI + nav + spec
 ```
 
 **Phase 5** — Removes PRD/tasks (ephemeral), keeps `spec.md`, removes hook marker.
@@ -242,7 +243,7 @@ claude
 
 # Modifying-kmp-feature kicks in — review the spec diff before approving.
 
-> /feature-test helloworld
+> /test-feature helloworld
 
 # Tests get generated, run, and Kover coverage opens in your browser.
 ```
@@ -304,7 +305,7 @@ Claude debugs like a teammate.
 | Write ViewModel | ~45 min | included |
 | Write UI screens | ~2h | included |
 | Wire navigation | ~30 min | included |
-| Write tests | ~2h | `/feature-test` |
+| Write tests | ~2h | `/test-feature` |
 | Debug integration | ~1h | hook-enforced |
 | **Total** | **~7h** | **~15 min** |
 

@@ -2,7 +2,7 @@
 
 Generates ViewModel tests using **Turbine** for `StateFlow` assertions and **Mokkery** to mock the Repository.
 
-**Spawned by:** [[Feature-Test]] · **Model:** sonnet · **Color:** orange
+**Spawned by:** [[Test-Feature]] · **Model:** sonnet · **Color:** orange
 **Output path:**
 
 ```

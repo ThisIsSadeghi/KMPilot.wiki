@@ -30,7 +30,7 @@ Model: `haiku` (fast).
 ## When to Use
 
 - Before merging features
-- After running `/feature-test {name}` (Phase 5 of feature-test also generates Kover, but this command does it for **every** feature at once)
+- After running `/test-feature {name}` (Phase 5 of test-feature also generates Kover, but this command does it for **every** feature at once)
 - To identify untested code paths
 - During code review
 - To meet team coverage targets

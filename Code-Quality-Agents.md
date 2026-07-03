@@ -8,14 +8,14 @@ Tools that validate implementations against the project's architectural rules an
 
 Reviews a feature against:
 
-- 11 critical architecture rules
-- 4 integration points
-- The UI file-organization allowlist (Screen.kt 5-slot rule, utilities, preview import)
+- 14 critical architecture rules
+- 4 integration points (+ the optional 5th, bottom-bar tab)
+- The UI file-organization allowlist (Screen.kt 3-name rule, utilities, preview import)
 - The feature's `spec.md` (if it exists)
 
 **Invocation:**
 ```bash
-/feature-review {featurename}
+/review-feature {featurename}
 ```
 
 The command spawns the `code-reviewer` agent which globs feature files, greps for patterns, and writes `.claude/docs/{featurename}/review.md` plus `fixes.md`.
@@ -28,11 +28,11 @@ These commands perform code-quality tasks but don't spawn dedicated agents:
 |---------|---------|
 | [[Audit-Spec]] | Audit or generate feature specifications, or detect drift |
 | [[Coverage]] | Generate Kover test-coverage reports |
-| [[Features-Health]] | Snapshot of spec / tests / review status across all features |
+| [[Health-Report]] | Snapshot of spec / tests / review status across all features |
 
 ## What Code Review Validates
 
-### 11 Critical Rules
+### 14 Critical Rules
 
 1. **Interface + Impl** — DataSource and Repository have interface + implementation pairs
 2. **Either<T>** — All fallible operations return `Either<T>`
@@ -41,16 +41,19 @@ These commands perform code-quality tasks but don't spawn dedicated agents:
 5. **X-components** — `:core:designsystem` only, no Material3
 6. **ImmutableList** — `.toImmutableList()` for state collections
 7. **Lowercase packages** — `{PKG_PREFIX}.featurename`
-8. **DI binding** — `singleOf(::Impl).bind<Interface>()` + `object … : BaseFeature`
+8. **DI Pattern** — top-level `val {featurename}Module` with `singleOf(::Impl).bind<Interface>()`; no base class, no registry
 9. **No UseCases** — ViewModels invoke repositories directly
 10. **Callback params** — Screens take callbacks, not `navController`
 11. **Single UiModel + DTO-wrapped UiState** — no `*UiState.kt`; `UiState<T>` slots wrap DTOs from `data/model/`; `data/` never imports from `presentation/`
+12. **No hardcoded strings** — display text via `stringResource(Res.string.*)` / `DesignSystemResources`; ViewModel-origin strings as `UiText`
+13. **Single app-shell Scaffold** — feature screens use `XScreen`, never a `Scaffold`/`XScaffold`; the app shell owns the window insets
+14. **Platform capability / native view** — capability behind a `commonMain` DataSource → `Either<DTO>` with actuals for all targets incl. desktop; native view via `expect @Composable`; `platformModule` via `includes()`
 
 ### 4 Integration Points
 
 1. `settings.gradle.kts` — module included
 2. `composeApp/build.gradle.kts` — dependency added
-3. `initKoin.kt` — `{Feature}Modules.initialize()`
+3. `initKoin.kt` — `{featurename}Module` listed in `modules(...)`
 4. `BaseAppNavHost.kt` — `{featurename}(onBackClick = …)`
 
 ### Spec Compliance (if `spec.md` exists)
@@ -81,11 +84,11 @@ Reviewing feature: dashboard
 ✓ UI Layer
   ✓ DashboardUiModel: single container, UiState<DTO> slots handle all 4 states
   ✓ DashboardViewModel: Uses setState { }
-  ✓ Screen + ScreenRoot pair present; Screen.kt allowlist clean
+  ✓ Screen + ScreenRoot pair present; Screen.kt allowlist clean; XScreen used (Rule 13)
 
 ✓ Integration
   ✓ settings.gradle.kts: Module included
-  ✓ initKoin.kt: DashboardModules.initialize()
+  ✓ initKoin.kt: dashboardModule in modules(...)
   ✓ BaseAppNavHost.kt: dashboard(...) wired
 
 ✅ Review Passed

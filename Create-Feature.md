@@ -1,10 +1,10 @@
-# Creating KMP Feature Skill
+# Create Feature Skill
 
-End-to-end orchestration for building a brand new feature: PRD → tasks → parallel data/UI/integration → living spec → cleanup.
+End-to-end orchestration for building a brand new feature: PRD → tasks → parallel data/platform/UI/integration → living spec → cleanup.
 
 **Invocation:**
 ```bash
-/creating-kmp-feature
+/create-feature
 ```
 **Auto-activates when** the user says "create a feature", "new module", "add feature", etc.
 
@@ -61,13 +61,16 @@ Breaks the PRD into agent-assigned tasks using `templates/task-template.md`, wri
 
 ### Phase 4 — Implementation
 
-Three agents execute the work; **parallel is the recommended pattern**:
+Up to four agents execute the work; **parallel is the recommended pattern**. The agent set is selected by the feature's **Platform Profile** tag (classified in Phase 2 — `network` / `platform-capability` / `native-view` / `mixed`):
 
 | Agent | Layer | Runs |
 |-------|-------|------|
-| `data-layer-agent` | Models, Resources, DataSource, Repository, build.gradle.kts | First or parallel |
-| `ui-layer-agent` | UiModel (single container), ViewModel, Screen + ScreenRoot, components (1/file + @Preview), navigation | First or parallel |
-| `integration-agent` | DI module + 4 integration points + `spec.md` | Last (after data + UI) |
+| `data-layer` | Models, Resources, DataSource, Repository, build.gradle.kts | First or parallel — `network`/`mixed` only |
+| `platform` | Platform capability: `commonMain` DataSource + per-platform actuals + `platformModule` (Rule 14) | First or parallel — `platform-capability`/`native-view`/`mixed` only |
+| `ui-layer` | UiModel (single container), ViewModel, Screen + ScreenRoot, components (1/file + @Preview), navigation, strings.xml (+ native-view `expect @Composable` for Rule 14) | First or parallel |
+| `integrator` | DI module + 4(+1) integration points + first-feature Welcome handoff + `spec.md` | Last |
+
+A plain `network` feature runs the original three (no `platform`). See [[Feature-Development-Agents]].
 
 Before any feature edit the skill activates the hook marker:
 
@@ -136,14 +139,14 @@ Generates: Models, Ktor Resources, DataSource, Repository, UiModel, ViewModels, 
 
 ### Design-aware
 ```
-> /ui-designer mywidget    # produces blueprint
-> /creating-kmp-feature    # Phase 1 detects the blueprint and implements design-aware
+> /design-ui mywidget    # produces blueprint
+> /create-feature    # Phase 1 detects the blueprint and implements design-aware
 ```
 See [[Design-Pipeline]] for the full design → implement → verify flow.
 
 ## See Also
 
-- [[Modifying-KMP-Feature]] — change an existing feature
+- [[Modify-Feature]] — change an existing feature
 - [[Design-Pipeline]] — design-aware mode and blueprint contract
 - [[Feature-Development-Agents]] — what each agent does
 - [[Hooks-and-Guardrails]] — the marker contract that enables feature edits

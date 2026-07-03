@@ -2,7 +2,7 @@
 
 Generates Repository tests using **Mokkery** for mocking the DataSource.
 
-**Spawned by:** [[Feature-Test]] · **Model:** sonnet · **Color:** cyan
+**Spawned by:** [[Test-Feature]] · **Model:** sonnet · **Color:** cyan
 **Output path:**
 
 ```

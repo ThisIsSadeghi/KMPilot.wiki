@@ -1,10 +1,10 @@
-# Feature Test
+# Test Feature
 
 Generates a comprehensive test suite for a KMP feature: fixtures + DataSource + Repository + ViewModel + UI + integration tests, then runs them and produces a Kover coverage report.
 
 **Usage:**
 ```bash
-/feature-test login
+/test-feature login
 ```
 
 The command itself orchestrates the work — there is no separate "test-orchestrator" agent.

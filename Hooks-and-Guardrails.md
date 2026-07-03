@@ -5,7 +5,7 @@ KMPilot ships two Claude Code **hooks** that enforce the architecture without yo
 | Hook | Type | What it does |
 |------|------|--------------|
 | `protect-feature-files.sh` | `PreToolUse` (matcher `Edit\|Write`) | Blocks direct edits to `feature/` source files unless an implementation skill is active |
-| `reinject-on-compact.sh` | `SessionStart` (matcher `compact`) | Re-injects the 11 critical rules and 4 integration points after Claude compacts the conversation, and clears any stale skill marker |
+| `reinject-on-compact.sh` | `SessionStart` (matcher `compact`) | Re-injects the 14 critical rules and 4 integration points after Claude compacts the conversation, and clears any stale skill marker |
 
 ## Feature File Protection
 
@@ -13,7 +13,7 @@ A `PreToolUse` hook intercepts every `Edit` or `Write` and checks the target pat
 
 ```
 Blocked: Cannot edit feature source files directly.
-Use /creating-kmp-feature or /modifying-kmp-feature skill first.
+Use /create-feature or /modify-feature skill first.
 ```
 
 ### What's bypassed
@@ -43,7 +43,7 @@ rm -f /tmp/.claude-kmpilot-skill-active
 |--------|-------|
 | Marker path | `/tmp/.claude-kmpilot-skill-active` |
 | Staleness window | 2 hours — older markers are auto-removed by the hook |
-| Skills that activate it | `/creating-kmp-feature`, `/modifying-kmp-feature` |
+| Skills that activate it | `/create-feature`, `/modify-feature` |
 | Tools allowlisted to manage it | `Bash(touch:*)`, `Bash(rm -f /tmp/.claude-kmpilot-skill-active)` |
 
 Test agents write test files directly (bypassed by path rule), so they do **not** need the marker.
@@ -53,14 +53,14 @@ Test agents write test files directly (bypassed by path rule), so they do **not*
 In long conversations Claude Code automatically compacts earlier messages to free context. During compaction, project-specific rules can disappear. The `SessionStart` hook with the `compact` matcher runs `reinject-on-compact.sh`, which:
 
 1. Removes any stale `/tmp/.claude-kmpilot-skill-active` marker.
-2. Prints the **11 critical rules** and **4 integration points** so they re-enter context.
+2. Prints the **14 critical rules** and **4 integration points** so they re-enter context.
 
 So Claude never "forgets" the project's patterns mid-session.
 
 ### What gets re-injected
 
 ```
-11 Rules:
+14 Rules:
 1. Interface + Impl pairs for DataSource/Repository
 2. Either<T> for errors - NEVER throw exceptions
 3. setState { copy() } - NEVER _uiModel.value =
@@ -68,15 +68,18 @@ So Claude never "forgets" the project's patterns mid-session.
 5. X-components from :core:designsystem - NO Material3
 6. ImmutableList with .toImmutableList()
 7. Lowercase packages only
-8. DI: singleOf(::Impl).bind<Interface>() + BaseFeature
+8. DI: top-level val {featurename}Module = module { singleOf(::Impl).bind<Interface>() } - no BaseFeature/registry
 9. No UseCases - ViewModels call repositories directly
 10. Callback params (onBackClick) - not navController
 11. Single *UiModel + DTO-wrapped UiState<T> - NO *UiState.kt; data/ never imports presentation/
+12. No hardcoded user-facing strings - stringResource(Res.string.*)/DesignSystemResources; ViewModel strings via UiText
+13. Single app-shell Scaffold - feature screens use XScreen, never Scaffold/XScaffold; shell owns window insets
+14. Platform capability = commonMain DataSource -> Either<T> (actuals for android/ios/desktop); native view = expect @Composable; DI via includes(platformModule)
 
 4 Integration Points (all required):
 1. settings.gradle.kts - include(":feature:{name}")
 2. composeApp/build.gradle.kts - implementation(project(":feature:{name}"))
-3. initKoin.kt - {Feature}Modules.initialize()
+3. initKoin.kt - add {featurename}Module to modules(...)
 4. BaseAppNavHost.kt - {featurename}(onBackClick = {...})
 ```
 

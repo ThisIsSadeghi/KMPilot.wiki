@@ -1,17 +1,17 @@
-# Feature Review
+# Review Feature
 
-Reviews a feature module against Clean Architecture, the 11 critical rules, the 4 integration points, the UI file-organization allowlist, and spec compliance (if a spec exists).
+Reviews a feature module against Clean Architecture, the 14 critical rules, the 4 integration points, the UI file-organization allowlist, and spec compliance (if a spec exists).
 
 **Usage:**
 ```bash
-/feature-review login
-/feature-review dashboard
-/feature-review productcatalog
+/review-feature login
+/review-feature dashboard
+/review-feature productcatalog
 ```
 
 ## What Gets Checked
 
-### Architecture rules (11)
+### Architecture rules (14)
 
 | # | Rule | Check |
 |---|------|-------|
@@ -22,14 +22,18 @@ Reviews a feature module against Clean Architecture, the 11 critical rules, the 
 | 5 | X-Components | Uses X-components from `:core:designsystem`, not Material3 |
 | 6 | ImmutableList | Collections use `.toImmutableList()` |
 | 7 | Lowercase packages | Package names lowercase, no hyphens / camelCase / underscores |
-| 8 | DI Binding | `singleOf(::Impl).bind<Interface>()` + `object … : BaseFeature` |
+| 8 | DI Pattern | top-level `val {featurename}Module` with `singleOf(::Impl).bind<Interface>()` (no BaseFeature/registry) |
 | 9 | No UseCases | ViewModels invoke repositories directly |
 | 10 | Callback params | Screens take callbacks, not `navController` |
 | 11 | Single UiModel + DTO-wrapped UiState | No `*UiState.kt`; `UiState<T>` wraps DTOs from `data/model/`; `data/` has no `presentation` imports |
+| 12 | No hardcoded strings | Display text via `stringResource(Res.string.*)` / `DesignSystemResources`; `*UiModel` carries `UiText`, never English literals |
+| 13 | Single app-shell Scaffold | Feature screens use `XScreen`, never a `Scaffold`/`XScaffold`; no `contentWindowInsets`/`safeDrawing`/`statusBarsPadding`/`imePadding` in feature UI; the only inset a feature touches is the bottom nav-bar inset on its own bottom bar / scroll list |
+| 14 | Platform capability / native view | Only when Platform Profile is `platform-capability`/`native-view`/`mixed`: capability behind a `commonMain` DataSource → `Either<DTO>` with actuals for **all** targets incl. desktop; native view via `expect @Composable` under `components/`; `platformModule` pulled in via `includes(platformModule)`; no platform types in ViewModel/Repository |
 
 ### UI file organization
 
-- `{Feature}Screen.kt` allowlist: `Screen`, `ScreenRoot`, optional `LoadingContent`/`FailedContent`/`EmptyContent` — nothing else (any other top-level `@Composable fun` is a Warning, `@Preview` exempt)
+- `{Feature}Screen.kt` allowlist: `Screen`, `ScreenRoot`, optional `EmptyContent` — nothing else (any other top-level `@Composable fun` is a Warning, `@Preview` exempt; checked per `*Screen.kt` file, so `kind: screen` secondaries carry their own allowlist)
+- A private `LoadingContent`/`FailedContent` is itself a violation — Loading/Failed route to the shared `AppLoadingState`/`AppErrorState` from `designsystem.app`
 - `{Feature}Content` and all sub-components live one-per-file under `presentation/ui/components/`
 - Non-composable helpers go in `presentation/ui/{Feature}Utils.kt`, never under `components/`
 - Preview import must be `androidx.compose.ui.tooling.preview.Preview` (CMP 1.11.0+)
@@ -40,7 +44,7 @@ Reviews a feature module against Clean Architecture, the 11 critical rules, the 
 |-------|------|---------|
 | 1 | `settings.gradle.kts` | `include(":feature:{featurename}")` |
 | 2 | `composeApp/build.gradle.kts` | `implementation(project(":feature:{featurename}"))` |
-| 3 | `initKoin.kt` | `{Feature}Modules.initialize()` |
+| 3 | `initKoin.kt` | `{featurename}Module` listed in `modules(...)` |
 | 4 | `BaseAppNavHost.kt` | `{featurename}(onBackClick = …)` |
 
 ### Spec compliance (if `spec.md` exists)
@@ -57,7 +61,7 @@ Reviews a feature module against Clean Architecture, the 11 critical rules, the 
 1. Validates `feature/{name}/` exists.
 2. Spawns the [[Code-Reviewer]] agent.
 3. Agent globs feature files and reads `spec.md` if present.
-4. Greps for the 11 rules and 4 integration points in parallel (Rule 11 runs first as a cheap grep gate).
+4. Greps for the 14 rules and 4 integration points in parallel (Rule 11 runs first as a cheap grep gate).
 5. Compares against the spec.
 6. Writes `review.md` and `fixes.md`.
 
@@ -83,11 +87,13 @@ cat .claude/docs/{featurename}/review.md
 cat .claude/docs/{featurename}/fixes.md
 
 # Re-review after applying fixes
-/feature-review {featurename}
+/review-feature {featurename}
 
 # Detect spec drift
 /audit-spec {featurename} --compare
 ```
+
+The command ends with a **"Next step"** footer: on PASS, `/clear` then `/test-feature {featurename}`; on findings, `/clear` then `/modify-feature {featurename} apply fixes from @.claude/docs/{featurename}/fixes.md`.
 
 ---
 

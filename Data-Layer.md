@@ -1,6 +1,6 @@
 # Data Layer Agent
 
-Implements the data layer for KMP features. Invoked by `creating-kmp-feature` skill in Phase 4 (Implementation).
+Implements the **remote** data layer for KMP features. Invoked by the `create-feature` skill in Phase 4 (Implementation) — runs only for `network`/`mixed` Platform Profiles (device capabilities are the [[Platform]] agent's job).
 
 **Model:** `sonnet` · **Color:** blue · **Allowed tools:** Read, Write, Edit, Glob, Grep, `./gradlew`
 
@@ -15,9 +15,14 @@ Implements the data layer for KMP features. Invoked by `creating-kmp-feature` sk
 
 The gradle template intentionally does NOT redeclare `compileSdk`, `minSdk`, or `jvmTarget` — root config handles them.
 
+**Not this agent's job:**
+- **On-device persistence** (theme/locale/token, DataStore/Room) is core infra in `:core:data`, hand-authored — never regenerated per feature. A feature that genuinely owns persisted state follows the `local-data.md` pattern (`*LocalDataSource` + `*Repository` over a shared backend, no `Either`).
+- **Shared cross-feature remote**: an endpoint/wire model used by ≥2 features lives once in `data.app` (`{Shared}RemoteDataSource`) — the feature injects it and keeps only its own mapping; no per-feature duplicate.
+- **The DI module** — created by the [[Integrator]] (`val {featurename}Module`, Rule 8).
+
 ## Workflow
 
-1. Load architecture references (`_shared/patterns.md`, `creating-kmp-feature/architecture/data.md`) on demand.
+1. Load architecture references (`_shared/patterns.md`, `create-feature/architecture/data.md`) on demand.
 2. Create module structure using the gradle template.
 3. Implement models (`data/model/`).
 4. Implement Ktor Resources (`data/remote/`).

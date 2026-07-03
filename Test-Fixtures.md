@@ -2,7 +2,7 @@
 
 Generates two reusable test data files: domain fixtures and UI fixtures.
 
-**Spawned by:** [[Feature-Test]] · **Model:** sonnet · **Color:** purple
+**Spawned by:** [[Test-Feature]] · **Model:** sonnet · **Color:** purple
 **Output paths:**
 
 ```

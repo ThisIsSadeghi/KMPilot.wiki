@@ -1,10 +1,10 @@
-# Features Health
+# Health Report
 
 A quick dashboard of spec / tests / review status across all feature modules.
 
 **Usage:**
 ```bash
-/features-health
+/health-report
 ```
 
 Model: `haiku` (fast).
@@ -35,7 +35,7 @@ For every directory matching `feature/*/build.gradle.kts`:
 | Feature | Spec | Tests | Review | Actions |
 |---------|------|-------|--------|---------|
 | dashboard | ✅ | ✅ 7 files | ✅ | - |
-| profile | ✅ | ⚠️ 2 files | ❌ | /feature-review profile |
+| profile | ✅ | ⚠️ 2 files | ❌ | /review-feature profile |
 | login | ❌ | ❌ 0 files | ❌ | /audit-spec login |
 
 ### Summary
@@ -46,16 +46,16 @@ For every directory matching `feature/*/build.gradle.kts`:
 
 ### Recommended Actions
 1. login — Missing spec → /audit-spec login
-2. login — No tests → /feature-test login
-3. profile — No review → /feature-review profile
+2. login — No tests → /test-feature login
+3. profile — No review → /review-feature profile
 ```
 
 ## After Health Check
 
 ```bash
 /audit-spec {featurename}      # missing spec
-/feature-test {featurename}    # missing/low tests
-/feature-review {featurename}  # missing review
+/test-feature {featurename}    # missing/low tests
+/review-feature {featurename}  # missing review
 /coverage                      # full coverage report
 ```
 
@@ -64,6 +64,7 @@ For every directory matching `feature/*/build.gradle.kts`:
 - Snapshot only — does **not** run tests or reviews.
 - Test count is based on `*Test.kt` files in `commonTest`.
 - Useful as a `cron`-style sweep, or before sprint planning.
+- The report ends with a **"Next step"** footer targeting the biggest gap across all features (most-missing column): run `/clear` to free the context window, then the matching command (`/audit-spec`, `/test-feature`, `/review-feature`, or `/coverage` when everything passes).
 
 ---
 

@@ -14,8 +14,8 @@ Audit, generate, or compare specifications for an existing feature.
 |----------|-----------|-------------|
 | Legacy feature without spec | Yes | — |
 | Check spec ↔ code consistency | Yes (`--compare`) | — |
-| New feature creation | **No** | `/creating-kmp-feature` (spec is generated as part of the workflow) |
-| Modifying existing feature | **No** | `/modifying-kmp-feature` (it updates the spec via review gate) |
+| New feature creation | **No** | `/create-feature` (spec is generated as part of the workflow) |
+| Modifying existing feature | **No** | `/modify-feature` (it updates the spec via review gate) |
 
 > **SDD best practice**: specs should be written **before** implementation. `/audit-spec` is for auditing existing code or documenting legacy features.
 
@@ -95,7 +95,7 @@ val rememberMe: Boolean
 
 - Specs should be authored BEFORE implementation when possible.
 - Run `--compare` periodically to detect drift (great for code-review checklists).
-- After modifying a feature, prefer `/modifying-kmp-feature` over `/audit-spec` — modifying-kmp-feature updates the spec atomically with the code through its review gate.
+- After modifying a feature, prefer `/modify-feature` over `/audit-spec` — modify-feature updates the spec atomically with the code through its review gate.
 
 ---
 

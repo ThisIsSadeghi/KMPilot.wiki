@@ -2,7 +2,7 @@
 
 Generates Compose UI tests using `runComposeUiTest`. Tests run on the `desktopTest` target.
 
-**Spawned by:** [[Feature-Test]] · **Model:** sonnet · **Color:** yellow
+**Spawned by:** [[Test-Feature]] · **Model:** sonnet · **Color:** yellow
 **Output path:**
 
 ```
@@ -99,6 +99,21 @@ class DashboardScreenTest {
     }
 }
 ```
+
+## Strings & Localization (Rule 12)
+
+Feature UI text comes from `composeResources/values/strings.xml`, not literals — so tests **assert against the resource value, never a hardcoded English copy** (otherwise tests break when copy is edited or a non-default locale is active):
+
+```kotlin
+@Test
+fun failedState_showsRetry() = runComposeUiTest {
+    val retry = runBlocking { getString(Res.string.retry_label) }   // resolve the resource
+    setContent { FeatureScreenRoot(uiModel = failedModel, onRetry = {}) }
+    onNodeWithText(retry).assertIsDisplayed()
+}
+```
+
+Content descriptions follow the same rule (`getString(Res.string.cd_back)`). Repository-supplied data (entity names, dates) is asserted directly from the test fixture, as before.
 
 ## Callback Naming Conventions
 
