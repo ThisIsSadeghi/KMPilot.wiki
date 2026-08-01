@@ -3,7 +3,7 @@
 Reviews feature implementations against architecture rules and spec compliance.
 
 **Invoked via:** `/review-feature {featurename}`
-**Model:** `sonnet` · **Color:** red · **Allowed tools:** Read, Grep, Glob, Write
+**Model:** `sonnet` · **Color:** red · **Allowed tools:** Read, Grep, Glob, Write, Bash
 
 ```bash
 /review-feature dashboard
@@ -23,47 +23,57 @@ If the feature isn't found → error and stop.
 If the spec is missing → continue and note in the review, recommend `/audit-spec {featurename}`.
 If the blueprint is missing → skip the Design-Aware checks.
 
-### Phase 2 — Rule 11 Guardrail (grep gate, runs first)
+### Phase 2 — Mechanized Checks (run the checker, never re-derive)
 
-Two cheap greps catch the most common architectural mistake; both must return empty:
+The greppable half of the rules is mechanized in `.claude/skills/_shared/kmpilot_check.py`.
+The agent runs it and consumes the report — it does **not** re-implement these checks by
+grepping, because duplicating them produces disagreeing verdicts.
 
 ```bash
-grep -rEn 'import\s+\S+\.presentation\.' feature/{featurename}/src/commonMain/kotlin/**/data/   # data → presentation import
-find feature/{featurename}/src/commonMain/kotlin -name '*UiState.kt'                             # forbidden *UiState.kt file
+python3 .claude/skills/_shared/kmpilot_check.py {featurename}
 ```
 
-Either match → **Critical (P1)** under Rule 11. The rest of the review still completes.
+Then reads `.claude/docs/_project/check-report.json` and reports every violation for that
+feature **verbatim** — `file`, `line`, `rule` and `message` are already reviewer-grade.
+`severity: error` → **Critical (P1)**; `severity: warning` → **Warning (P2)**.
 
-### Phase 3 — Architecture Rules (grep-first)
+| ID | Rule |
+|---|---|
+| `R3` | Rule 3 — setState |
+| `R5` | Rule 5 — Material3 component imports |
+| `R7` | Rule 7 — lowercase packages |
+| `R8` | Rule 8 — DI aggregate + `.bind<>` |
+| `R9` | Rule 9 — no UseCases |
+| `R11a` `R11b` `R11c` | Rule 11 — no `*UiState.kt`, exactly one `*UiModel.kt`, no data→presentation import |
+| `R12` | Rule 12 — hardcoded strings + missing `strings.xml` |
+| `R13` | Rule 13 — feature-level Scaffold, shell-owned insets, nav-bar padding form |
+| `S1` | `Screen.kt` allowlist, per `*Screen.kt` file |
+| `S2` | non-composable file under `components/` |
+| `S3` | `.app`-tier boundary in generic core code |
+| `S4` | deprecated `org.jetbrains.compose…Preview` import |
+| `I1`–`I4` | the 4 integration points |
 
-| # | Rule | Check pattern |
+If the script cannot run (no `python3`), the agent falls back to reviewing everything by hand
+**and says so** — a review that silently skips the mechanized half is worse than a slow one.
+
+### Phase 3 — Judgment Rules (what no grep can settle)
+
+| # | Rule | Check |
 |---|------|---------------|
 | 1 | Interface + Impl | `Glob datasource/*.kt` → expect 2+ files (exception: features consuming a shared `data.app` datasource own no per-feature datasource) |
-| 2 | Either<T> | `Grep suspend fun.*:.*Either<` |
-| 3 | setState | `Grep _uiModel\.value\s*=` → 0; `Grep setState\s*\{` → 1+ |
-| 4 | 4 UI States | Read Screen, verify Uninitialized/Loading/Success/Failed |
-| 5 | X-Components | `Grep` Material3 **component** imports → 0 (`MaterialTheme` accessor allowed) |
+| 2 | Either<T> | `Grep suspend fun.*:.*Either<`, then judge which operations are genuinely fallible — a plain return type on a fallible call is the violation, and no grep knows which calls those are |
+| 4 | 4 UI States | Read Screen, verify Uninitialized/Loading/Success/Failed are **genuinely** handled — a `when` branch that renders nothing passes any grep |
 | 6 | ImmutableList | `Grep toImmutableList()` in UiModel |
-| 7 | Lowercase packages | `Grep package.*{featurename}` all lowercase |
-| 8 | DI Binding | `Grep singleOf.*bind<` in Modules.kt (top-level `val {featurename}Module`) |
-| 9 | No UseCases | `Grep UseCase` → 0 |
-| 10 | Callbacks | Read Screen params → no `navController` |
-| 11 | Single UiModel + DTO-wrapped UiState | exactly one `*UiModel.kt`, zero `*UiState.kt`; each `UiState<T>` slot's `T` is a `data/model/` DTO or `Unit`; repo returns `Either<DTO>` |
-| 12 | No hardcoded strings | `strings.xml` exists if the feature renders text; grep display-text literals in `presentation/ui/**` → Critical unless preview fixture / control sentinel / single glyph / repository data; `*UiModel` carries `UiText`, not English literals |
-| 13 | Single app-shell Scaffold | `Grep XScaffold\|Scaffold\b` in `presentation/ui/**` → 0 (use `XScreen`); `Grep contentWindowInsets\|safeDrawing\|statusBarsPadding\|imePadding` → 0; only allowed inset = bottom nav-bar on the feature's own bottom bar / scroll list (`navigationBars.exclude(ime)` form preferred for sticky CTAs) |
+| 10 | Callbacks | Read Screen params → no `navController`; a nav-graph-level pass-through may be legitimate |
+| 11 (semantic) | each `UiState<T>` slot's `T` is a `data/model/` DTO or `Unit`; `RepositoryImpl` returns `Either<DTO>`; ViewModel exposes `StateFlow<{Feature}UiModel>` *(a/b/c are mechanized — `R11a`/`R11b`/`R11c`)* |
+| 12 (semantic) | `*UiModel` carries `UiText`/`StringResource`, never English literals *(the literal scan and `strings.xml` check are mechanized — `R12`)* |
 | 14 | Platform capability / native view | gated on Platform Profile (`N/A` for `network`): every `expect` has actuals for android+ios+**desktop** (missing desktop → Critical); `AndroidView`/`UIKitView` only in per-platform actuals under `components/`; `platformModule` is `internal` + pulled in via `includes()`; no platform types in ViewModel/Repository |
-| UI File Org | `Screen.kt` **3-name allowlist** (`Screen`, `ScreenRoot`, optional `EmptyContent`; `@Preview` exempt) — checked **per `*Screen.kt` file** (secondary `kind: screen` screens carry their own allowlist); a private `LoadingContent`/`FailedContent` is a violation (use shared `AppLoadingState`/`AppErrorState`); `{Feature}Content` + sub-components one-per-file under `components/` |
-| Utility placement | non-`@Composable` helpers in `{Feature}Utils.kt`, never under `components/` |
-| Preview import | flag `org.jetbrains.compose.ui.tooling.preview.Preview`; require `androidx.compose.ui.tooling.preview.Preview` |
+| UI File Org (semantic) | ScreenRoot takes `uiModel:` (not `uiState:`); `{Feature}Content.kt` exists under `components/`; Shape B requires a Design Decisions spec entry *(the per-file `@Composable` allowlist itself is mechanized — `S1`)* |
 
-### Phase 4 — Integration Points (parallel grep)
+### Phase 4 — Integration Points
 
-| # | File | Pattern |
-|---|------|---------|
-| 1 | `settings.gradle.kts` | `include.*:feature:{featurename}` |
-| 2 | `composeApp/build.gradle.kts` | `implementation.*:feature:{featurename}` |
-| 3 | `initKoin.kt` | `{featurename}Module` listed in `modules(...)` |
-| 4 | `BaseAppNavHost.kt` | `{featurename}(` |
+Mechanized — `I1`–`I4` in the Phase 2 report. The agent does not re-grep `settings.gradle.kts`,
+`composeApp/build.gradle.kts`, `initKoin.kt` or the NavHost.
 
 ### Phase 5 — Spec Compliance (if spec exists)
 

@@ -46,6 +46,28 @@ KMPilot/
 
 ## 14 Critical Rules
 
+**The mechanized half of these rules is enforced by a failing build, not a prompt.**
+`./gradlew archTest` (a thin wrapper over `.claude/skills/_shared/kmpilot_check.py`) runs 19
+deterministic checks — Rules 3, 5, 7, 8, 9, 11, 12, 13, plus the `Screen.kt` allowlist,
+`components/` placement, the `.app`-tier boundary, the preview import, and the 4 integration
+points. It writes `.claude/docs/_project/check-report.json` and exits non-zero on any error.
+[[Review-Feature]] consumes that report instead of re-deriving it, so a review and a CI run
+cannot disagree.
+
+Rules 1, 2, 4, 10 and 14 stay judgment calls — no grep can settle whether an operation is
+genuinely fallible or whether a `when` branch actually renders anything.
+
+```bash
+./gradlew archTest                                                  # every feature
+python3 .claude/skills/_shared/kmpilot_check.py {featurename}        # one feature
+python3 .claude/skills/_shared/kmpilot_check.py --all --baseline     # pre-adoption tier
+```
+
+Two strictness tiers, one rule set: a KMPilot project is held to every rule as an `error`;
+`--baseline` reports errors as warnings and always exits 0, for measuring how far a codebase
+that has **not** adopted KMPilot yet sits from the rules. `--root <path>` scans another repo
+without installing anything into it.
+
 ### 1. Interface + Impl
 
 ```kotlin

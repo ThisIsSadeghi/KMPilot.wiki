@@ -9,9 +9,33 @@ Reviews a feature module against Clean Architecture, the 14 critical rules, the 
 /review-feature productcatalog
 ```
 
+Rules split in two: the greppable half is **mechanized** in
+`.claude/skills/_shared/kmpilot_check.py` and settled by a script, and this command consumes
+its report rather than re-deriving it. The same checks run in CI as `./gradlew archTest`,
+which fails the build on any error — so a review and a CI run cannot disagree.
+
 ## What Gets Checked
 
-### Architecture rules (14)
+### Mechanized — 19 deterministic checks from `check-report.json`
+
+| ID | Rule |
+|---|---|
+| `R3` `R5` `R7` `R8` `R9` | setState · Material3 components · lowercase packages · DI aggregate + `.bind<>` · no UseCases |
+| `R11a` `R11b` `R11c` | no `*UiState.kt` · exactly one `presentation/*UiModel.kt` · no `presentation` import under `data/` |
+| `R12` | hardcoded strings in `presentation/ui`, and `strings.xml` exists. Allowlisted: `@Preview` fixtures, control sentinels, single-glyph symbols, interpolated repository data, Compose animation `label =` tags |
+| `R13` | no `Scaffold`/`XScaffold` and no shell-owned insets in feature UI; plain `navigationBarsPadding()` on a sticky bottom bar warns |
+| `S1` `S2` `S3` `S4` | `Screen.kt` allowlist (per file, `@Preview` exempt) · no non-composable under `components/` · `.app`-tier boundary · preview import |
+| `I1`–`I4` | the 4 integration points |
+
+`severity: error` → Critical (P1) · `severity: warning` → Warning (P2).
+
+### Judgment — reviewed by the agent
+
+Rules **1, 2, 4, 6, 10, 14** plus the semantic halves of 11 and 12. These need reading the
+code and the spec: whether an operation is genuinely fallible, whether a `when` branch
+actually renders anything, whether `UiState<T>`'s `T` is a real DTO.
+
+### Architecture rules (14) — the full set for reference
 
 | # | Rule | Check |
 |---|------|-------|
@@ -59,11 +83,14 @@ Reviews a feature module against Clean Architecture, the 14 critical rules, the 
 ## How It Works
 
 1. Validates `feature/{name}/` exists.
-2. Spawns the [[Code-Reviewer]] agent.
-3. Agent globs feature files and reads `spec.md` if present.
-4. Greps for the 14 rules and 4 integration points in parallel (Rule 11 runs first as a cheap grep gate).
+2. Runs `python3 .claude/skills/_shared/kmpilot_check.py {featurename}` and reads
+   `.claude/docs/_project/check-report.json` — the mechanized rules and all 4 integration
+   points are settled here, deterministically.
+3. Spawns the [[Code-Reviewer]] agent for the judgment rules.
+4. Agent globs feature files and reads `spec.md` if present.
 5. Compares against the spec.
-6. Writes `review.md` and `fixes.md`.
+6. Writes `review.md` and `fixes.md` — the review cites the report's `generatedAt` and does
+   not restate its findings by hand.
 
 ## Output Files
 
