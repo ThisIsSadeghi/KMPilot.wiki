@@ -9,7 +9,7 @@ Completes the 4 integration points (plus the optional 5th) and generates the liv
 | # | Point | File | Pattern |
 |---|-------|------|---------|
 | 1 | Gradle Include | `settings.gradle.kts` | `include(":feature:{featurename}")` |
-| 2 | Gradle Dependency | `composeApp/build.gradle.kts` | `implementation(project(":feature:{featurename}"))` |
+| 2 | Gradle Dependency | `{APP_MODULE}/build.gradle.kts` | `implementation(project(":feature:{featurename}"))` |
 | 3 | DI Init | `{INIT_KOIN_PATH}` | add `{featurename}Module` to `startKoin { modules(...) }` |
 | 4 | Navigation | `{NAV_HOST_PATH}` | `{featurename}(onBackClick = {...})` |
 | 5 *(optional)* | Bottom-bar tab | `App.kt` + `navigation/TopLevelDestination.kt` | `TopLevelDestination` enum entry + `XNavigationBar` — **only** if the feature is a top-level tab |
@@ -59,6 +59,23 @@ val featureModule = module {
     viewModelOf(::FeatureViewModel)
 }
 ```
+
+## Adopted projects — the Koin bootstrap
+
+Only when `.kmpilot.json` says `"installMode": "adopt"`. In a template-mode project `initKoin.kt` already exists and already lists KMPilot's core modules, so there is nothing to do.
+
+`install.sh --adopt` never edits the host project's Kotlin: a regex cannot safely parse the shapes a real `startKoin` takes (`modules(a, b)`, `modules(listOf(...))`, multi-line, split across helpers, several call sites, or Compose's `KoinApplication { }` instead), and a wrong guess breaks a build in a repo the installer was trusted with. The integrator reads the file as a model, and is already editing that block for Point 3 — so the bootstrap is wired there, at the first moment it is actually needed.
+
+Read `koinBootstrap` from `.kmpilot.json`:
+
+| Value | What it means | What to do |
+|---|---|---|
+| `host` | the project starts Koin itself | ensure `kmpilotModules` is in the same `modules(...)` call you are adding `{featurename}Module` to — idempotent, skip if present |
+| `supplied` | adopt wrote an `InitKmpilotKoin.kt` that **nothing calls** | add `{featurename}Module` to it, wire the call at the Android `Application` and the iOS entry point, then flip the field to `host` |
+
+This is the one place you edit code the project owns rather than code KMPilot wrote. Report it explicitly in the completion summary — never leave it as a silent edit.
+
+---
 
 ## Integration Point 3 — DI Init
 

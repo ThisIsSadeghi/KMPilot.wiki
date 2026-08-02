@@ -229,6 +229,17 @@ integrator              [████████████] Wiring DI + nav +
 
 ---
 
+## Two ways in
+
+| You have | Entry point |
+|---|---|
+| Nothing yet — a new KMP app | `install.sh` — see the [README Quick Start](https://github.com/ThisIsSadeghi/KMPilot#quick-start) |
+| A Kotlin Multiplatform app already | `install.sh --adopt`, run from your repo's root — see [ADOPTING.md](https://github.com/ThisIsSadeghi/KMPilot/blob/main/ADOPTING.md) |
+
+Adopt mode vendors `core/common`, `core/data` and `core/designsystem` into your existing repo renamed to your own package, wires them in, and installs `.claude/` — after which everything in this guide works the same way it does in a generated project. It never edits your Kotlin, never touches your version catalog, and refuses rather than guessing when your project's shape is one it cannot handle safely.
+
+---
+
 ## Your First 5 Minutes
 
 ```bash
